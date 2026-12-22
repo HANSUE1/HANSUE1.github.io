@@ -129,7 +129,7 @@ function useCrimeScene(near: boolean) {
 
   useEffect(() => {
     if (!wanted) return
-    const file = document.querySelector<HTMLLinkElement>("link[data-crime-scene]")?.href
+    const file = document.querySelector<HTMLLinkElement>("link[data-scenes]")?.href
     const { saveData } = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection ?? {}
     if (!file || saveData) return setState("off")
     let left = false
@@ -137,7 +137,7 @@ function useCrimeScene(near: boolean) {
     const off = () => { if (!left) { setScene(null); setState("off") } }
     // A whole separate file, not one of Vite's lazy chunks: those would load this bundle a second time.
     import(/* @vite-ignore */ file)
-      .then((module: typeof import("@/crime-scene/scene")) => module.createCrimeScene(canvas.current!, Array.from(spots.current!.children) as HTMLElement[], off))
+      .then((module: typeof import("@/scenes")) => module.createCrimeScene(canvas.current!, Array.from(spots.current!.children) as HTMLElement[], off))
       .then((made) => {
         if (left) return made.dispose()
         room = made

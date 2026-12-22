@@ -6,7 +6,7 @@
   const CONTACT_EMAIL = 'hans.rjj12@gmail.com';
 
   // Stages: opening title (#name-portal, the GlyphPortal) → portfolio. While the title still covers most of the
-  // screen, html.title-stage hides the portfolio's chrome (both menus, back-to-top); as it scrolls off, the class
+  // screen, html.title-stage hides the portfolio's chrome (the nav, back-to-top); as it scrolls off, the class
   // drops and 'title:leave' lets the hero play its entrance.
   const initTitleStage = () => {
     const title = document.querySelector('#name-portal');
@@ -28,8 +28,7 @@
     });
   };
 
-  // Nav: mark the link for the section crossing the upper-middle band of the viewport, and tell the side menu
-  // (src/components/site-menu.tsx) through 'section:change'.
+  // Nav: mark the link for the section crossing the upper-middle band of the viewport.
   const initNavHighlight = () => {
     const nav = document.querySelector('.main-nav');
     const links = [...nav.querySelectorAll('.nav-link')];
@@ -41,7 +40,6 @@
       current.setAttribute('aria-current', 'location');
       // On phones the links scroll sideways, so keep the current one in the middle.
       nav.scrollTo({ left: current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2 });
-      document.dispatchEvent(new CustomEvent('section:change', { detail: section.id }));
     }, { rootMargin: '-25% 0px -65% 0px' });
     document.querySelectorAll('main section[id]').forEach((section) => observer.observe(section));
   };

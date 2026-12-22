@@ -15,8 +15,8 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: false,
     rollupOptions: {
-      // The crime scene shares no code with the islands, so it stays one file and three.js loads only when it is needed.
-      input: { islands: 'src/main.tsx', 'crime-scene': 'src/crime-scene/scene.ts' },
+      // The 3D scenes share no code with the islands, so they stay one file and three.js loads only when it is needed.
+      input: { islands: 'src/main.tsx', scenes: 'src/scenes.ts' },
       preserveEntrySignatures: 'exports-only',
       output: { entryFileNames: '[name].js', chunkFileNames: '[name].js', assetFileNames: '[name][extname]' },
     },

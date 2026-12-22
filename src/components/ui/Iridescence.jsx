@@ -87,7 +87,7 @@ void main() {
   }
   d += uTime * 0.5;
   vec3 col = vec3(cos(uv * vec2(d, a)) * 0.6 + 0.4, cos(a + d) * 0.5 + 0.5);
-  col = cos(col * cos(vec3(d, a, 2.5)) * 0.5 + 0.5) * uColor;
+  col = cos(col * cos(vec3(d, a, 2.5)) * 0.5 + 0.5);
 
   vec2 toPointer = (vUv - uPointer.xy) * aspect;
   col += col * uPointer.z * uSheen * 0.8 * exp(-dot(toPointer, toPointer) / 0.09);
@@ -96,7 +96,7 @@ void main() {
   float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(luma), col, uSaturation);
   col = (col - 0.5) * uContrast + 0.5;
-  col *= uBrightness;
+  col *= uBrightness * uColor; // last, like a coloured gel over the whole surface
   col += (hash(gl_FragCoord.xy + uSeed) - 0.5) * uGrain * 0.12;
   col = clamp(col, 0.0, 1.0);
 

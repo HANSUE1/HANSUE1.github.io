@@ -1,5 +1,5 @@
 // The Investigate chapter's 3D scene: a room at night where somebody's devices are being seized. You hold the flashlight.
-// Built on its own into js/react/crime-scene.js and loaded only when the title has been entered, so the page never waits
+// Part of js/react/scenes.js (src/scenes.ts), loaded only when the title has been entered, so the page never waits
 // for three.js. about-chapters.tsx owns the words and the buttons; this file owns the room.
 // Models and textures: Poly Haven (CC0), shrunk into models/crime-scene/. The rest is built in props.ts.
 import * as THREE from "three"

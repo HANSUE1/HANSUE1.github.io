@@ -7,7 +7,7 @@
   --white: #f8f7f7;
   --soft: #9b9696;
   --muted: #393637;
-  --dim: #6f6a6b; /* the quiet second line of every title: 3:1 and above on the page */
+  --dim: #7d7778; /* the quiet second line of every title: 3:1 and above on the page */
   --line: rgba(255, 255, 255, .11);
   --orange: #ff6d37;
   --orange-hover: #ff8a5c;
@@ -17,6 +17,7 @@
   --on-accent: #1a0d07; /* text on orange/lime: white on #ff6d37 is only 2.8:1 */
   /* Text scale (display sizes stay fluid clamps). */
   --text-xs: 12px; --text-sm: 14px; --text-md: 16px;
+  --page-top: 160px; /* where the hero text, the pinned card and the side menu start; every breakpoint sets it once */
 }
 
 /* ==========================================================================
@@ -29,6 +30,7 @@ body { margin: 0; min-width: 320px; background: radial-gradient(100% 100% at 0% 
 body, button, input, select, textarea { font-family: var(--font-copy); }
 a { color: inherit; text-decoration: none; }
 button { color: inherit; }
+h2, h3, .thought-content strong { text-wrap: balance; }
 img, svg { display: block; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 input, textarea { caret-color: var(--orange); }
@@ -43,8 +45,9 @@ main, .site-footer { position: relative; z-index: 1; }
 
 .page-shell { width: min(1140px, calc(100% - 48px)); margin-inline: auto; }
 .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
-.skip-link { position: fixed; z-index: 30; top: 12px; left: 12px; padding: 10px 14px; border-radius: 8px; background: var(--orange); color: var(--on-accent); font-size: var(--text-sm); font-weight: 600; transform: translateY(-200%); transition: transform .2s ease; }
-.skip-link:focus-visible { transform: none; }
+.skip-link { position: fixed; z-index: 30; top: 20px; right: 20px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: #1d1a19; color: var(--white); font-size: var(--text-sm); font-weight: 600; transform: translateY(-200%); transition: transform .5s cubic-bezier(.16,1,.3,1), background .2s ease, color .2s ease; }
+.skip-link:hover { background: var(--orange); color: var(--on-accent); }
+.skip-link:focus-visible, html.title-stage .skip-link { transform: none; }
 /* One drawn icon set (sprite at the top of <body>) instead of unicode arrows, so every arrow shares one stroke. */
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -55,19 +58,17 @@ main, .site-footer { position: relative; z-index: 1; }
 .site-header { position: fixed; z-index: 20; inset: 30px 0 auto; display: flex; justify-content: center; pointer-events: none; transition: opacity .5s ease, visibility .5s ease; }
 /* Dev title stage (main.js initTitleStage): the portfolio's chrome steps aside while the HANS title fills the screen. */
 html.title-stage .site-header, html.title-stage .back-to-top { opacity: 0; visibility: hidden; }
-.main-nav { pointer-events: auto; display: flex; align-items: center; gap: 20px; height: 48px; padding: 0 18px; border: 1px solid rgba(255,255,255,.025); border-radius: 16px; background: rgba(255,255,255,.045); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.nav-link { position: relative; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; color: #fff; transition: color .2s ease, background .2s ease, transform .2s ease; }
-.nav-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.nav-link:hover, .nav-link:focus-visible { color: var(--orange); background: rgba(255,255,255,.06); transform: translateY(-1px); }
-.nav-link[aria-current] { color: var(--orange); background: rgba(255,255,255,.08); }
-.nav-tip { position: absolute; top: calc(100% + 12px); left: 50%; padding: 6px 9px; transform: translate(-50%, -3px); border-radius: 6px; background: #242120; color: #fff; font-size: var(--text-xs); font-weight: 500; white-space: nowrap; opacity: 0; visibility: hidden; transition: .18s ease; pointer-events: none; }
-.nav-link:hover .nav-tip, .nav-link:focus-visible .nav-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.main-nav { pointer-events: auto; position: relative; display: flex; gap: 2px; max-width: 100%; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: rgba(24,22,21,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.nav-link { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 13px; border-radius: 8px; color: #bdb7b8; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; transition: color .2s ease, background .2s ease; }
+.nav-link:hover { color: var(--white); }
+.nav-link[aria-current] { color: var(--white); background: rgba(255,255,255,.1); }
+.nav-link:focus-visible { outline-offset: -2px; }
 
 /* ==========================================================================
    Hero: profile card
    ========================================================================== */
 /* Its own top padding clears the nav, so links here cancel the usual anchor offset and the headline lines up with the pinned card. */
-.hero { display: grid; align-items: start; padding-top: 160px; padding-bottom: 84px; scroll-margin-top: calc(var(--anchor-offset) * -1); }
+.hero { display: grid; align-items: start; padding-top: var(--page-top); padding-bottom: 84px; scroll-margin-top: calc(var(--anchor-offset) * -1); }
 /* Card surface, header, name, role and footer come from css/components/reflective-card.css; these add the photo and socials.
    The --rc-* values match what ReflectiveCard() sets, so the card is already styled before (or without) its script. */
 .profile-card {
@@ -91,13 +92,13 @@ html.title-stage .site-header, html.title-stage .back-to-top { opacity: 0; visib
 .social-links { display: flex; gap: 14px; }
 .social-links a { display: grid; width: 24px; height: 24px; place-items: center; color: var(--orange); transition: transform .2s ease, color .2s ease; }
 .social-links a:hover, .social-links a:focus-visible { color: var(--orange-hover); transform: translateY(-2px); }
-.social-links svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.social-links .icon { width: 21px; height: 21px; }
 
 /* GitHub contributions graph under the profile card, drawn by initGithubGraph in js/main.js. The img is its fallback:
    ghchart.rshah.org draws light, so that one is inverted for the dark page. */
 .hero-github { display: block; container-type: inline-size; margin-top: 20px; }
 .hero-github-label { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--soft); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
-.hero-github-label svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.hero-github-label .icon { width: 15px; height: 15px; }
 .hero-github-label span { margin-left: 2px; color: var(--orange); letter-spacing: 0; text-transform: none; transition: color .2s ease; }
 .hero-github img { width: 100%; height: auto; border-radius: 8px; filter: invert(1) hue-rotate(180deg); opacity: .85; transition: opacity .2s ease; }
 .hero-github:is(:hover, :focus-visible) img { opacity: 1; }
@@ -145,14 +146,14 @@ html.title-stage .site-header, html.title-stage .back-to-top { opacity: 0; visib
 }
 .hero-intro { max-width: 510px; margin: 15px 0 0; color: var(--soft); font-family: var(--font-display); font-size: 17px; line-height: 1.45; letter-spacing: -.018em; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 20px; max-width: 530px; margin-top: 52px; }
-.stat strong { display: block; margin-bottom: 10px; font-size: clamp(3.5rem, 6vw, 5rem); line-height: .92; letter-spacing: -.07em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat strong { display: block; margin-bottom: 10px; font-size: clamp(3.5rem, 6vw, 5rem); line-height: .92; letter-spacing: -.04em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat span { display: block; color: var(--soft); font-size: 14px; line-height: 1.35; text-transform: uppercase; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
-.hero-button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 1px solid transparent; border-radius: 8px; background: var(--orange); color: var(--on-accent); font-size: var(--text-sm); font-weight: 600; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
-.hero-button:is(:hover, :focus-visible) { background: var(--orange-hover); transform: translateY(-2px); }
-.hero-button--ghost { border-color: rgba(255,255,255,.22); background: transparent; color: var(--white); }
-.hero-button--ghost:is(:hover, :focus-visible) { border-color: var(--white); background: rgba(255,255,255,.06); }
-
+.button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 1px solid transparent; border-radius: 8px; background: var(--orange); color: var(--on-accent); font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+.button:is(:hover, :focus-visible) { background: var(--orange-hover); transform: translateY(-2px); }
+.button:active { transform: translateY(0) scale(.98); transition-duration: .08s; }
+.button--ghost { border-color: rgba(255,255,255,.22); background: transparent; color: var(--white); }
+.button--ghost:is(:hover, :focus-visible) { border-color: var(--white); background: rgba(255,255,255,.06); }
 
 /* ==========================================================================
    Sections (shared)
@@ -160,19 +161,22 @@ html.title-stage .site-header, html.title-stage .back-to-top { opacity: 0; visib
 .page-section { padding-top: 76px; padding-bottom: 94px; }
 .section-heading-row { margin-bottom: 36px; }
 .section-title span { color: var(--dim); }
-.section-title { margin: 0; font-family: var(--font-display); font-size: clamp(4rem, 11vw, 5.7rem); line-height: .98; letter-spacing: -.075em; font-weight: 700; text-transform: uppercase; }
+.section-title { margin: 0; font-family: var(--font-display); font-size: clamp(4rem, 11vw, 5.7rem); line-height: .98; letter-spacing: -.04em; font-weight: 700; text-transform: uppercase; }
 .project-card:focus-visible, .thought-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 5px; }
 
-/* Projects */
-.project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 18px; }
-.project-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; min-width: 0; }
-.project-image { position: relative; grid-column: 1 / -1; aspect-ratio: 1.18; overflow: hidden; border-radius: 13px; background: #242120; }
-.project-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .55s cubic-bezier(.2,.75,.25,1); }
-.project-card:is(:hover, :focus-visible) .project-image img { transform: scale(1.04); }
+/* Projects: the first card leads at full width, the rest sit two to a row. */
+.project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 24px; }
+.project-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; column-gap: 12px; min-width: 0; }
+.project-card:first-child { grid-column: 1 / -1; }
+.project-image { grid-column: 1 / -1; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #242120; }
+.project-card:first-child .project-image { aspect-ratio: 16 / 10; }
+.project-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s cubic-bezier(.16,1,.3,1); }
+.project-card:is(:hover, :focus-visible) .project-image img { transform: scale(1.025); }
 .project-meta { padding: 20px 1px 0; }
-.project-meta h3 { margin: 0; font-family: var(--font-display); font-size: 20px; line-height: 1.2; font-weight: 600; }
+.project-meta h3 { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.2; font-weight: 600; }
+.project-card:first-child h3 { font-size: 28px; }
 .project-meta p { margin: 7px 0 0; color: var(--soft); font-size: var(--text-sm); }
-.project-meta .project-desc { margin-top: 12px; color: #bdb7b8; font-size: var(--text-md); line-height: 1.6; }
+.project-meta .project-desc { max-width: 65ch; margin-top: 12px; color: #bdb7b8; font-size: var(--text-md); line-height: 1.6; }
 .project-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
 .project-tags li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: #d6d0d1; font-size: var(--text-xs); font-weight: 500; }
 .project-link-arrow { padding-top: 20px; color: var(--orange); font-size: 18px; transition: transform .2s ease; }
@@ -204,23 +208,11 @@ html.title-stage .site-header, html.title-stage .back-to-top { opacity: 0; visib
 /* Top margin clears the tilted plates, which swing up past the glass toward the heading. */
 .tool-icons { margin: 30px 0 0; justify-content: flex-start; }
 
-/* How I Work: a 20-tick level meter. --value is the level; --fill is what is lit right now (main.js steps it
-   up on scroll, CSS alone shows it full). The tick mask makes every 5% one segment; the top lit one is the lime peak. */
-.skill-list { display: flex; flex-direction: column; gap: 44px; margin: 0; padding: 0; list-style: none; }
-.skill { --ticks: repeating-linear-gradient(90deg, #000 0 calc(5% - 4px), transparent 0 5%); }
-.skill-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.skill h3 { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.2; font-weight: 600; }
-.skill-value { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.6rem); line-height: 1; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--soft); transition: color .3s ease; }
-.skill p { max-width: 520px; margin: 8px 0 0; color: var(--soft); font-size: var(--text-md); line-height: 1.55; }
-.skill-meter { --fill: var(--value); position: relative; display: block; height: 14px; margin-top: 18px; overflow: hidden; background: rgba(255,255,255,.08); -webkit-mask: var(--ticks); mask: var(--ticks); }
-.skill-meter::before, .skill-meter::after { content: ''; position: absolute; top: 0; bottom: 0; }
-/* Fill: orange, with a highlight band parked off to the left that sweeps across on hover. */
-.skill-meter::before { left: 0; width: calc(var(--fill) * 1%); background: linear-gradient(90deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%) 130% 0 / 200% 100% no-repeat, var(--orange); }
-.skill-meter::after { left: calc((var(--fill) - 5) * 1%); width: 5%; background: var(--lime); }
-.skill:hover .skill-value { color: var(--white); }
-.skill:hover .skill-meter::before { animation: skill-sweep .9s cubic-bezier(.65,0,.35,1); }
-/* Band position: 130% parks it just left of the fill, -40% just right of it. */
-@keyframes skill-sweep { to { background-position: -40% 0, 0 0; } }
+/* How I Work: skill on the left, the evidence for it on the right. */
+.skill-list { margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.skill { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 8px 28px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.skill h3 { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.25; font-weight: 600; }
+.skill p { margin: 0; color: #bdb7b8; font-size: var(--text-md); line-height: 1.6; }
 
 /* Field Notes */
 .thought-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -280,12 +272,9 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
 .contact-form select option { background: #211f1e; color: #fff; }
 .contact-form textarea { min-height: 120px; resize: vertical; }
 .contact-form input:focus, .contact-form select:focus, .contact-form textarea:focus { border-color: rgba(255,109,55,.75); background: rgba(255,255,255,.11); }
-.submit-button { display: flex; min-height: 52px; justify-content: space-between; align-items: center; padding: 0 17px; border: 0; border-radius: 8px; background: var(--orange); color: var(--on-accent); font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background .2s ease, transform .2s ease; }
-.submit-button:is(:hover, :focus-visible) { transform: translateY(-2px); background: var(--orange-hover); }
-.submit-button:active { transform: translateY(0) scale(.98); transition-duration: .08s; }
-.submit-button span { display: grid; font-size: 17px; }
-.form-feedback { display: none; margin: 0; color: var(--lime); font-size: var(--text-sm); line-height: 1.5; }
-.form-feedback.is-visible { display: block; }
+.button--submit { justify-content: space-between; min-height: 52px; }
+.button--submit span { display: grid; font-size: 17px; }
+.form-feedback { margin: 0; color: var(--lime); font-size: var(--text-sm); line-height: 1.5; }
 .form-feedback a { text-decoration: underline; }
 
 /* ==========================================================================
@@ -300,7 +289,7 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
 
 .back-to-top { position: fixed; right: 24px; bottom: 22px; z-index: 14; display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: rgba(34,31,30,.95); color: #fff; cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(8px); transition: .2s ease; }
 .back-to-top.is-visible { opacity: 1; visibility: visible; transform: translateY(0); }
-.back-to-top svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.back-to-top .icon { width: 19px; height: 19px; }
 
 .article-dialog { position: fixed; width: min(560px, calc(100% - 36px)); max-width: none; max-height: min(80vh, 620px); padding: 56px 42px 40px; border: 1px solid rgba(255,255,255,.13); border-radius: 16px; background: #211f1e; color: #fff; box-shadow: 0 25px 100px rgba(0,0,0,.5); }
 .article-dialog::backdrop { background: rgba(0,0,0,.72); backdrop-filter: blur(5px); }
@@ -319,10 +308,13 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
    desktop (≥821px) pins the profile card and moves content into a right rail.
    ========================================================================== */
 @media (max-width: 820px) {
+  :root { --page-top: 106px; }
   html { --anchor-offset: 88px; }
   .page-shell { width: min(100% - 40px, 650px); }
-  .site-header { top: 16px; }
-  .hero { gap: 49px; padding-top: 106px; padding-bottom: 70px; }
+  .site-header { top: 16px; padding-inline: 18px; }
+  /* The links are in reach at the top already, and here the button would sit on the text. */
+  .back-to-top { display: none; }
+  .hero { gap: 49px; padding-bottom: 70px; }
   .profile-column { width: min(100%, 344px); justify-self: center; }
   .hero-main { width: 100%; }
   .hero-title { font-size: clamp(4.7rem, 16.5vw, 8.4rem); }
@@ -333,27 +325,28 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
 
 @media (max-width: 560px) {
   .page-shell { width: calc(100% - 36px); }
-  /* Eight links have to fit a 320px phone, so the spacing and the links shrink with the screen. */
-  .main-nav { gap: clamp(2px, 1vw, 12px); padding: 0 8px; }
-  .nav-link { width: clamp(30px, 9.4vw, 34px); }
-  .hero { padding-top: 96px; gap: 39px; }
-  .hero-title { font-size: clamp(3.5rem, 19.5vw, 6rem); letter-spacing: -.055em; }
+  :root { --page-top: 96px; }
+  /* The links scroll sideways; main.js keeps the current one in the middle, and the faded edges say there is more. */
+  .main-nav { overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .nav-link { min-height: 40px; }
+  .site-header { -webkit-mask: linear-gradient(90deg, transparent 18px, #000 44px calc(100% - 44px), transparent calc(100% - 18px)); mask: linear-gradient(90deg, transparent 18px, #000 44px calc(100% - 44px), transparent calc(100% - 18px)); }
+  .hero { gap: 39px; }
+  .hero-title { font-size: clamp(3.5rem, 19.5vw, 6rem); letter-spacing: -.04em; }
   .hero-intro { margin-top: 13px; font-size: var(--text-md); line-height: 1.55; }
   .stats { column-gap: 8px; margin-top: 34px; }
   .stat strong { margin-bottom: 8px; font-size: clamp(2.8rem, 11.3vw, 3.7rem); }
   .stat span { font-size: var(--text-xs); line-height: 1.35; }
+  .skip-link { top: 14px; right: 14px; }
   .page-section { padding-top: 67px; padding-bottom: 75px; }
   .section-heading-row { margin-bottom: 29px; }
   .section-title { font-size: clamp(2.4rem, 12vw, 4.5rem); }
-  .project-grid { grid-template-columns: 1fr; gap: 30px; }
-  .project-image { aspect-ratio: 1.2; }
+  .project-grid { grid-template-columns: 1fr; gap: 40px; }
+  .project-card:first-child h3 { font-size: 24px; }
   .project-meta, .project-link-arrow { padding-top: 14px; }
   .experience-section, .tools-section, .skills-section, .thoughts-section, .archive-section { padding-top: 47px; }
-  .skill-list { gap: 34px; }
+  .skill { grid-template-columns: 1fr; padding: 22px 0; }
   .skill h3 { font-size: 19px; }
-  .skill p { font-size: var(--text-sm); }
-  .skill-meter { height: 12px; }
-  .skill { --ticks: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent 0 5%); }
   .experience-item { padding: 23px 0; }
   .experience-copy h3 { font-size: 19px; }
   .experience-copy p { font-size: var(--text-sm); line-height: 1.65; }
@@ -370,7 +363,6 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
   .contact-form { gap: 18px; }
   .site-footer { min-height: 0; justify-content: space-between; gap: 14px; padding: 22px 0 90px; }
   .site-footer p { order: 3; width: 100%; }
-  .back-to-top { right: 14px; bottom: 64px; width: 38px; height: 38px; }
   .article-dialog { padding: 53px 25px 29px; }
 }
 
@@ -387,7 +379,7 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
   }
   .hero { grid-template-columns: minmax(0, 1fr) var(--profile-width); gap: var(--rail-gap); }
   .hero-main { grid-column: 1; }
-  .profile-column, .side-menu { position: fixed; z-index: 10; top: 160px; transition: opacity .6s ease, visibility .6s ease; }
+  .profile-column, .side-menu { position: fixed; z-index: 10; top: var(--page-top); transition: opacity .6s ease, visibility .6s ease; }
   .profile-column { right: var(--shell-inset); width: var(--profile-width); }
   /* !important: the reduced-motion fade writes inline opacity here. */
   html.title-stage .profile-column, html.title-stage .side-menu { opacity: 0 !important; visibility: hidden !important; }
@@ -401,14 +393,7 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
   .section-heading-row { margin-bottom: 27px; }
   .section-title { position: relative; top: -11px; font-size: min(clamp(4.2rem, 6.25vw, 5.8rem), 12cqi); line-height: 1; letter-spacing: 0; }
 
-  .project-grid { display: flex; flex-direction: column; gap: 48px; }
-  .project-card { grid-template-columns: 130px minmax(0, 1fr) 24px; align-items: start; gap: 22px; margin-inline: 16px 20px; }
-  .project-image { grid-column: auto; width: 130px; height: 135px; aspect-ratio: auto; border-radius: 11px; }
-  .project-meta { padding: 0; }
-  .project-meta h3 { font-size: 27px; }
-  .project-meta p { margin-top: 5px; font-size: 17px; }
-  .project-meta .project-desc { margin-top: 12px; line-height: 1.55; }
-  .project-link-arrow { justify-self: end; padding-top: 6px; }
+  .project-grid, .skill-list { margin-inline: 16px; }
 
   .experience-section .section-heading-row { margin-bottom: 32px; }
   .experience-list { display: flex; flex-direction: column; gap: 47px; border: 0; margin-inline: 16px; }
@@ -417,11 +402,10 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
   .experience-copy p { max-width: 590px; line-height: 1.5; }
   .experience-copy .experience-date { margin: 19px 0 0; }
 
-  .tool-icons, .stack-list, .stack-heading, .skill-list, .archive-intro, .archive-desk { margin-inline: 16px; }
-  .skill h3 { font-size: 26px; }
+  .tool-icons, .stack-list, .stack-heading, .archive-intro, .archive-desk { margin-inline: 16px; }
   .tools-section .section-heading-row { margin-bottom: 14px; }
 
-  .thought-grid { display: flex; flex-direction: column; gap: 80px; border: 0; margin-inline: 16px; }
+  .thought-grid { display: flex; flex-direction: column; gap: 56px; border: 0; margin-inline: 16px; }
   .thoughts-section .section-heading-row { margin-bottom: 36px; }
   .thought-card, .thought-card:not(:first-child) { min-height: 0; gap: 0; padding: 0; border: 0; }
   .thought-card:hover { background: transparent; }
@@ -432,10 +416,9 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
 
   .contact-section { padding-top: 40px; }
   .contact-form { gap: 21px; margin-top: 24px; }
-  .contact-form input, .contact-form select { min-height: 40px; padding-block: 10px; }
   .contact-form textarea { min-height: 105px; }
-  .submit-button { min-height: 40px; justify-content: center; }
-  .submit-button span { display: none; }
+  .button--submit { justify-content: center; }
+  .button--submit span { display: none; }
 
   /* In the gap between the rail and the pinned card, so it never sits on the graph or on a section's text. */
   .back-to-top { right: calc(var(--shell-inset) + var(--profile-width) + (var(--rail-gap) - 43px) / 2); }
@@ -446,10 +429,9 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
 
 /* Short desktop screens: compact the pinned profile card so it and the graph below it never run off-screen. */
 @media (min-width: 821px) and (max-height: 860px) {
-  .hero { padding-top: 100px; }
+  :root { --page-top: 100px; }
   .stats { margin-top: 34px; }
   .hero-actions { margin-top: 26px; }
-  .profile-column, .side-menu { top: 100px; }
   /* The card narrows instead of cropping the photo: photo height = (card width - 38px padding) / 1.02 stays
      within 100vh - 489px, which leaves room for the top offset, the rest of the card (~216px) and the graph (~157px). */
   :root { --profile-cap: max(220px, calc((100vh - 489px) * 1.02 + 38px)); }
@@ -459,8 +441,7 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
 /* Shorter still (a 768px laptop once the browser's chrome is counted): smaller cells and tighter card spacing, so the
    card can stay wide enough for the graph's summary to fit beside it. */
 @media (min-width: 821px) and (max-height: 730px) {
-  :root { --profile-cap: max(220px, calc((100vh - 424px) * 1.02 + 38px)); }
-  .profile-column, .side-menu { top: 88px; }
+  :root { --page-top: 88px; --profile-cap: max(220px, calc((100vh - 424px) * 1.02 + 38px)); }
   .profile-photo { margin-top: 12px; }
   .profile-card .reflective-card__identity { margin-top: 12px; }
   .profile-card .reflective-card__name { font-size: 24px; }
@@ -484,15 +465,27 @@ html:not(.intro) .portal-shell { animation: stage-in .9s ease .35s backwards; }
   .hero-title { font-size: clamp(4.6rem, 9.4vw, 7.4rem); }
 }
 
+/* Narrow rail: one project per row. */
+@container (max-width: 520px) {
+  .project-grid { grid-template-columns: 1fr; }
+}
+
 /* The side menu needs a column of its own, so it starts where the rail can give that up. Below this, the top nav
-   alone covers the same sections. */
+   covers the same sections; here it steps aside once the menu has mounted. */
 .side-menu { display: none; }
 @media (min-width: 1200px) {
   :root { --menu-col: 210px; }
+  body:has(.side-menu > *) .site-header { display: none; }
   .side-menu { display: block; left: var(--shell-inset); width: calc(var(--menu-col) - 14px); }
   .hero { width: calc(var(--profile-room) + var(--rail-width)); margin-right: 0; margin-left: calc(var(--shell-inset) + var(--menu-col)); }
   /* Inset, because the folding sections clip anything drawn outside their rows. */
   .side-menu button:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; border-radius: 6px; }
+}
+
+/* No top nav to clear here. */
+@media (min-width: 1200px) and (min-height: 861px) {
+  :root { --page-top: 112px; }
+  html { --anchor-offset: 80px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

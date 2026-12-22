@@ -7,31 +7,28 @@ and the one inside the opening title. Run it after a change to src/crime-scene/ 
 Needs playwright and Pillow, and a real graphics card.
 """
 import asyncio
-import functools
-import http.server
 import io
 import json
-import pathlib
 import sys
-import threading
 
 from PIL import Image
-from playwright.async_api import async_playwright
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from local_site import ROOT, open_site
+
 SHOTS = json.loads((ROOT / 'src/data/room-shots.json').read_text())
 TITLE = {'eye': [0.72, 1.42, 0.45], 'look': [0.5, 0.92, -1.3], 'light': 4.6}  # bright enough to read as letters
 PAGE = '''<body style="margin:0;background:#000"><canvas style="display:block;width:100vw;height:100vh"></canvas>
 <script type="module">
-import { createCrimeScene } from "/js/react/scenes.js"
-window.room = await createCrimeScene(document.querySelector("canvas"), () => {})
-room.run(true)
+const canvas = document.querySelector("canvas").transferControlToOffscreen()
+const worker = new Worker("/js/react/room-worker.js", { type: "module" })
+worker.onmessage = ({ data: [name, detail] }) => {
+  if (name === "failed") throw new Error(detail)
+  if (name !== "ready") return
+  worker.postMessage(["run", true])
+  window.room = { tour: (pose) => worker.postMessage(["tour", pose]) }
+}
+worker.postMessage({ canvas, files: location.origin + "/models/crime-scene/", width: innerWidth, height: innerHeight, pixelRatio: 1, small: false }, [canvas])
 </script>'''
-
-
-class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
 
 
 def middle(a, b):
@@ -39,13 +36,11 @@ def middle(a, b):
 
 
 async def main():
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(args=['--enable-gpu', '--ignore-gpu-blocklist'])
+    async with open_site() as (browser, url):
         page = await browser.new_page(viewport={'width': 1600, 'height': 1000})
+        page.on('pageerror', lambda error: print('page error:', error))
         await page.route('**/room.html', lambda route: route.fulfill(content_type='text/html', body=PAGE))
-        await page.goto(f'http://127.0.0.1:{server.server_port}/room.html')
+        await page.goto(url + 'room.html')
         await page.wait_for_function('window.room', timeout=40000)
 
         async def photograph(pose):
@@ -66,7 +61,6 @@ async def main():
             for name, shot in SHOTS.items():
                 (await photograph(shot['start' if name == 'hero' else 'end'])).save(folder / f'{name}.webp', quality=80)
             (await photograph(TITLE)).save(folder / 'title.webp', quality=74)
-        await browser.close()
 
 
 asyncio.run(main())

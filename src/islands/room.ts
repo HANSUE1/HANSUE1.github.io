@@ -1,8 +1,8 @@
 // The portfolio happens in the 3D room of the Investigate chapter. Sections marked data-shot are windows onto it: the
 // room is drawn on #room, behind the page, and scrolling walks the camera from one shot to the next. Each shot also has
 // a still of the same view (tools/room-stills.py), which is all that phones, reduced motion and slow machines get.
-import { holdRoom, loadRoom, releaseRoom } from "@/crime-scene/room"
-import type { CrimeScene, Pose } from "@/crime-scene/scene"
+import type { Pose } from "@/crime-scene/messages"
+import { loadRoom, onTrouble, type Room } from "@/crime-scene/room"
 import SHOTS from "@/data/room-shots.json"
 
 const layer = document.getElementById("room")
@@ -26,7 +26,7 @@ function measure(): Leg[] {
   return stops.slice(1).map((stop, i) => ({ from: stops[i].at, to: stop.at, start: stops[i].pose, end: stop.pose }))
 }
 
-function walk(host: HTMLElement, room: CrimeScene) {
+function walk(host: HTMLElement, room: Room) {
   let legs = measure()
   let holding = false
   const seen = new Set<Element>()
@@ -42,8 +42,8 @@ function walk(host: HTMLElement, room: CrimeScene) {
     if (wanted) place()
     if (wanted === holding) return
     holding = wanted
-    if (wanted) holdRoom(host, room)
-    else releaseRoom(host, room)
+    if (wanted) room.hold(host)
+    else room.release(host)
   }
   const stop = () => {
     document.documentElement.classList.remove("room-on")
@@ -54,23 +54,7 @@ function walk(host: HTMLElement, room: CrimeScene) {
   const watch = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) isIntersecting ? seen.add(target) : seen.delete(target)
     update()
-    if (holding && !tested) test()
   })
-
-  // A machine that cannot keep up gets the stills back.
-  let tested = false
-  const test = () => {
-    tested = true
-    let frames = 0, from = 0
-    const count = (now: number) => {
-      if (!holding || document.hidden) return void (tested = false)
-      // The first frames still pay for moving in.
-      if (++frames === 20) from = now
-      if (frames < 60) return void requestAnimationFrame(count)
-      if ((now - from) / 40 > 55) stop()
-    }
-    requestAnimationFrame(count)
-  }
 
   document.documentElement.classList.add("room-on")
   sections.forEach((section) => watch.observe(section))
@@ -81,16 +65,25 @@ function walk(host: HTMLElement, room: CrimeScene) {
   }, { passive: true })
   document.documentElement.addEventListener("pointerleave", () => holding && room.aim(null))
   live.addEventListener("change", update)
-  return stop
+  // The stills take over again.
+  onTrouble("lost", stop)
+  onTrouble("slow", stop)
+}
+
+/** Runs `start` once the page itself has loaded and has nothing better to do. */
+function whenIdle(start: () => void) {
+  const wait = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 300))
+  if (document.readyState === "complete") wait()
+  else window.addEventListener("load", wait, { once: true })
 }
 
 if (layer && sections.length) {
-  // Two screens ahead of the first shot is time enough to load without the visitor seeing the change.
-  const near = new IntersectionObserver((entries) => {
-    if (!live.matches || !entries.some(({ isIntersecting }) => isIntersecting)) return
-    near.disconnect()
-    let stop = () => {}
-    loadRoom(() => stop()).then((room) => { stop = walk(layer, room) }, () => { /* the stills stay */ })
-  }, { rootMargin: "200% 0px" })
-  sections.forEach((section) => near.observe(section))
+  // The room loads on its own thread, so it can start while the visitor is still reading the title, and be there in time.
+  const begin = () => {
+    if (!live.matches) return
+    live.removeEventListener("change", begin)
+    whenIdle(() => loadRoom().then((room) => walk(layer, room), () => { /* the stills stay */ }))
+  }
+  live.addEventListener("change", begin)
+  begin()
 }

@@ -24,17 +24,17 @@
   <!-- Without JS the opening title never scrolls away from under the pinned card, so go straight to the portfolio. -->
   <noscript><style>.portal-shell { display: none; }</style></noscript>
   <!-- ?v= is a hash of the file, written by `npm run stamp` (also part of `npm run build`), so browsers drop old copies. -->
-  <link rel="stylesheet" href="css/components/about-chapters.css?v=6cd9e4b4">
+  <link rel="stylesheet" href="css/components/about-chapters.css?v=a9430887">
   <link rel="stylesheet" href="css/main.css?v=526fa51b">
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" integrity="sha384-HOvlOYPIs/zjoIkWUGXkVmXsjr8GuZLV+Q+rcPwmJOVZVpvTSXQChiN4t9Euv9Vc" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" integrity="sha384-HOvlOYPIs/zjoIkWUGXkVmXsjr8GuZLV+Q+rcPwmJOVZVpvTSXQChiN4t9Euv9Vc" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" integrity="sha384-P8VzCVnT9NBUkMrpcIZrJbA7EBjJvh/fJS6PmP+4nLIM284DtsImIv8D0fFjIkeh" crossorigin="anonymous" defer></script>
-  <script src="js/main.js?v=7ebc5ccc" defer></script>
-  <script src="js/github-graph.js?v=60cd6b89" defer></script>
-  <script src="js/motion.js?v=33564948" defer></script>
+  <script src="js/main.js?v=7035af16" defer></script>
+  <script src="js/github-graph.js?v=681ee5e7" defer></script>
+  <script src="js/motion.js?v=49b0e3a1" defer></script>
   <!-- After the page's own scripts: deferred and module scripts run in document order, so the React bundle never delays them. -->
-  <script type="module" src="js/react/islands.js?v=73da1620"></script>
-  <!-- The 3D room (three.js): fetched when the browser is idle, run only when it is reached. -->
-  <link rel="prefetch" as="script" crossorigin href="js/react/scenes.js?v=bd3b3501" data-scenes>
+  <script type="module" src="js/react/islands.js?v=db59c7ef"></script>
+  <!-- The 3D room (three.js) runs in a worker: src/crime-scene/room.ts starts it from this address. -->
+  <link rel="prefetch" as="script" href="js/react/room-worker.js?v=57648ec3" data-room>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",

@@ -14,8 +14,8 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: false,
     rollupOptions: {
-      // The 3D scenes share no code with the islands, so they stay one file and three.js loads only when it is needed.
-      input: { islands: 'src/main.tsx', scenes: 'src/scenes.ts' },
+      // The 3D room runs in a worker of its own. It shares no code with the islands, so each stays one file.
+      input: { islands: 'src/main.tsx', 'room-worker': 'src/crime-scene/worker.ts' },
       preserveEntrySignatures: 'exports-only',
       output: { entryFileNames: '[name].js', chunkFileNames: '[name].js', assetFileNames: '[name][extname]' },
     },

@@ -61,12 +61,12 @@ js/react/               built output of src/ (do not edit)
 src/islands/            the title, and the walk through the room behind the page
 src/components/         title, chapters and city
 src/components/ui/      third-party components, adapted
-src/scenes.ts           the 3D part below, a bundle of its own
-src/crime-scene/        the room, and who gets to draw it (room.ts)
-models/crime-scene/     3D models, textures and the baked light of the room (light.webp)
+src/components/chapters/ one file for each chapter inside the title
+src/crime-scene/        the 3D room. room.ts is the page's side, worker.ts the room's own thread
+models/crime-scene/     3D models, textures and its baked light (light-baked.webp, from light.webp)
 src/data/               numbers behind the city (generated), and the camera positions of the room
 images/room/            stills of the room, made by tools/room-stills.py
-tools/                  smoke test, version hashes, room stills, city data, resume PDFs
+tools/                  smoke test, version hashes, room stills and light, city data, resume PDFs
 ```
 
 ## Change the content
@@ -79,7 +79,7 @@ tools/                  smoke test, version hashes, room stills, city data, resu
 | Where the camera stands | `src/data/room-shots.json`, then `npm run build` and `python tools/room-stills.py` |
 | Menu | The links in `index.html` |
 | A project's screenshot | `images/project-*.webp` |
-| The chapters inside the title | `src/components/about-chapters.tsx`. Its `EVIDENCE` list pairs each device with its words, in the order of `STOPS` in `src/crime-scene/scene.ts`. |
+| The chapters inside the title | `src/components/chapters/`. The words are in `shared.ts`; its `EVIDENCE` list pairs each device with its words, in the order of `STOPS` in `src/crime-scene/furniture.ts`. |
 | Resume and CV | `tools/resume/*.html`, then `python tools/resume/build.py` |
 | The city's numbers | `python tools/build-history.py`, then `npm run build` |
 
@@ -90,8 +90,10 @@ The resume and CV are public once pushed, so leave out private details such as a
 - **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px the words stand beside the room, and the hero is taller than the window so the camera has a way to go.
 - **Look.** The room's own dark, with paper-coloured type in one font, Bricolage Grotesque. Crime-tape yellow is only for focus and selection. The Investigate chapter keeps its own fonts, set in `css/components/about-chapters.css`. Colours and font are the tokens at the top of `css/main.css`.
 - **The room behind the page.** Sections marked `data-shot` in `index.html` are see-through and show it. There is one room on one canvas, and `src/crime-scene/room.ts` moves it between the Investigate chapter and the page. Phones, reduced motion, data saver and machines that cannot keep up get stills from `images/room/`.
-- **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash. The crime scene is the one exception: it shares no code with the islands, so `src/scenes.ts` is a second entry in `vite.config.ts`, loaded from the address in the `data-scenes` link in `index.html`.
-- **3D loading.** The browser fetches the code when idle. Models load only when a visitor gets close, and not at all with reduced motion, data saver or no WebGL. Then the crime scene's words show without the room, and the page shows the stills.
+- **The room has its own thread.** Everything in `src/crime-scene/` except `room.ts` runs in a worker, so loading or drawing the room can never hold up scrolling. `messages.ts` lists what the two sides say to each other. There is no `document` or `window` in the worker. Browsers without `OffscreenCanvas`, such as older Safari, run the same file on the page itself.
+- **Loading the room.** With a mouse and a wide window it starts once the page has loaded; elsewhere when the Investigate chapter is reached; not at all with reduced motion or data saver. It is handed to the graphics card in small pieces (`warmUp` in `scene.ts`), because the page is drawn by the same card. If frames still come late, `pace.ts` lowers the room's resolution, and as a last resort the page goes back to the stills.
+- **Keep scrolling cheap.** Don't change a CSS variable on a large element in every frame: everything inside it gets restyled. Set it on the few elements that use it, or use `transform` and `opacity`.
+- **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash. The room's worker shares no code with the islands, so it is a second entry in `vite.config.ts`, started from the address in the `data-room` link in `index.html`.
 - **Contact form.** There is no backend. It opens the visitor's email app with the message filled in.
 
 ## Contact

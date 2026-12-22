@@ -11,13 +11,9 @@
     const title = document.querySelector('#name-portal');
     if (!title) return;
     const root = document.documentElement;
-    const update = () => {
-      const onStage = title.getBoundingClientRect().bottom > window.innerHeight * 0.5;
-      root.classList.toggle('title-stage', onStage);
-    };
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    update();
+    const update = (onStage) => root.classList.toggle('title-stage', onStage);
+    update(title.getBoundingClientRect().bottom > window.innerHeight * 0.5); // the observer answers a moment later, and the nav would flash
+    new IntersectionObserver((entries) => update(entries.at(-1).isIntersecting), { rootMargin: '-50% 0px 0px 0px' }).observe(title);
     // Skipping jumps: a smooth scroll would rush through every chapter of the title on the way down.
     document.querySelector('.skip-link').addEventListener('click', () => {
       root.style.scrollBehavior = 'auto';

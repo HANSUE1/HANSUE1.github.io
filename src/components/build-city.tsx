@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 import history from "@/data/build-history.json"
 
 // The Build chapter: every public repo as a building, its height the real line count, one floor per language. The city
@@ -29,11 +29,18 @@ const weekCommits = weeks.map((_, week) => sumOf((project) => project.commits[we
 const longest = Math.max(...projects.flatMap((project) => weeks.map((_, week) => linesAt(project, week))))
 const busiest = Math.max(...weekCommits)
 
-const number = (value: number) => value.toLocaleString("en-US")
+const numbers = new Intl.NumberFormat("en-US")
+const number = (value: number) => numbers.format(value)
 const plural = (count: number, word: string) => `${number(count)} ${word}${count === 1 ? "" : "s"}`
-const day = (date: string, options: Intl.DateTimeFormatOptions) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...options })
-const shortDay = (date: string) => day(date, { month: "short", day: "numeric" })
-const month = (date: string) => day(date, { month: "short" })
+// Made once: making a formatter costs far more than using it, and the timeline alone prints two dates for every week.
+const dayFormat = (options: Intl.DateTimeFormatOptions) => {
+  const formatter = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options })
+  return (date: string) => formatter.format(new Date(`${date}T00:00:00Z`))
+}
+const shortDay = dayFormat({ month: "short", day: "numeric" })
+const longDay = dayFormat({ month: "short", day: "numeric", year: "numeric" })
+const month = dayFormat({ month: "short" })
+const SOURCE = `Measured from git history on ${longDay(measured)}. Lockfiles, build output and generated files aren't counted. e-Barangay was uploaded in one commit, so it lands in a single week.`
 
 function Cube({ className, style, empty, ghost, children }: { className: string; style: CSSProperties; empty?: boolean; ghost?: boolean; children?: ReactNode }) {
   return (
@@ -48,7 +55,28 @@ function Cube({ className, style, empty, ghost, children }: { className: string;
   )
 }
 
-export default function BuildCity({ running }: { running: boolean }) {
+/** The same numbers as a table, for screen readers. They never change, so neither does this. */
+const CityTable = memo(function CityTable() {
+  return (
+    <div className="sr-only">
+      <table>
+        <caption>Lines of code per public repository as of {shortDay(weeks[LAST])}. {SOURCE}</caption>
+        <thead><tr><th scope="col">Project</th>{shown.map((name) => <th scope="col" key={name}>{name}</th>)}<th scope="col">Commits</th></tr></thead>
+        <tbody>
+          {projects.map((project) => (
+            <tr key={project.name}>
+              <th scope="row"><a href={project.url}>{project.name}</a></th>
+              {shown.map((name) => <td key={name}>{number(project.lines[name]?.[LAST] ?? 0)}</td>)}
+              <td>{commitsTo(project, LAST)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+})
+
+export default memo(function BuildCity({ running }: { running: boolean }) {
   const [week, setWeek] = useState(0)
   const [language, setLanguage] = useState<string | null>(null)
   const [hovered, setHovered] = useState<number | null>(null)
@@ -101,6 +129,7 @@ export default function BuildCity({ running }: { running: boolean }) {
   useEffect(() => {
     const host = plate.current
     if (!running || !host) return
+    const labels = host.getElementsByClassName("city-label") as HTMLCollectionOf<HTMLElement> // stays up to date by itself
     const state = spin.current
     const started = performance.now()
     let intro = -85
@@ -118,8 +147,13 @@ export default function BuildCity({ running }: { running: boolean }) {
       }
       yaw += (45 + intro + state.angle + leanX * 24 + Math.sin(t * 0.35) * 5 - yaw) * 0.08
       tilt += (60 - leanY * 9 - tilt) * 0.08
-      host.style.setProperty("--yaw", `${yaw.toFixed(2)}deg`)
-      host.style.setProperty("--tilt", `${tilt.toFixed(2)}deg`)
+      // Only the block and its labels, which turn back to face you, are told. Set where everything inherits them, the
+      // angles would restyle every wall of every floor in every frame.
+      host.style.transform = `translateY(var(--lift)) rotateX(${tilt.toFixed(2)}deg) rotateZ(${yaw.toFixed(2)}deg)`
+      for (const label of labels) {
+        label.style.setProperty("--yaw", `${yaw.toFixed(2)}deg`)
+        label.style.setProperty("--tilt", `${tilt.toFixed(2)}deg`)
+      }
       raf = requestAnimationFrame(frame)
     }
     const move = (event: globalThis.PointerEvent) => {
@@ -182,7 +216,6 @@ export default function BuildCity({ running }: { running: boolean }) {
   const commits = sumOf((project) => commitsTo(project, week))
   const started = projects.filter((project) => linesAt(project, week) > 0).length
   const picked = active === null ? null : projects[active]
-  const source = `Measured from git history on ${day(measured, { month: "short", day: "numeric", year: "numeric" })}. Lockfiles, build output and generated files aren't counted. e-Barangay was uploaded in one commit, so it lands in a single week.`
 
   return (
     <figure className="city" aria-label={`A city of ${projects.length} public repositories. Building height is lines of code, floors are languages`}>
@@ -222,11 +255,11 @@ export default function BuildCity({ running }: { running: boolean }) {
                   <Cube
                     className="city-floor" key={floor.name} empty={!floor.count} ghost={language !== null && language !== floor.name} style={{ "--h": `${floor.height}px`, "--z": `${floor.z}px`, "--i": floor.level, "--c": color(floor.name) } as CSSProperties}
                   >
-                    {open && floor.count > 0 && <span className="city-floor-tag"><b>{number(floor.count)}</b> {floor.name}</span>}
+                    {open && floor.count > 0 && <span className="city-label city-floor-tag"><b>{number(floor.count)}</b> {floor.name}</span>}
                   </Cube>
                 ))}
                 <Cube className="city-shaft" style={{ "--h": "calc(var(--top) + var(--gap) * var(--n) + 6px)", "--z": "0px" } as CSSProperties} />
-                {base > 0 && !open && (size.plate >= 300 || i < 3) && <span className="city-tag">{project.name}</span>}
+                {base > 0 && !open && (size.plate >= 300 || i < 3) && <span className="city-label city-tag">{project.name}</span>}
               </div>
             )
           })}
@@ -282,21 +315,7 @@ export default function BuildCity({ running }: { running: boolean }) {
 
       <p className="about-note city-hint">Drag to spin. Point at a building to open it. Slide the commits to rewind. Heights are to scale.</p>
 
-      <div className="sr-only">
-        <table>
-          <caption>Lines of code per public repository as of {shortDay(weeks[LAST])}. {source}</caption>
-          <thead><tr><th scope="col">Project</th>{shown.map((name) => <th scope="col" key={name}>{name}</th>)}<th scope="col">Commits</th></tr></thead>
-          <tbody>
-            {projects.map((project) => (
-              <tr key={project.name}>
-                <th scope="row"><a href={project.url}>{project.name}</a></th>
-                {shown.map((name) => <td key={name}>{number(project.lines[name]?.[LAST] ?? 0)}</td>)}
-                <td>{commitsTo(project, LAST)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <CityTable />
     </figure>
   )
-}
+})

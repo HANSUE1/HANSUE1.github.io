@@ -48,6 +48,8 @@ const DEFAULT_FONT = '"Arial Black", "Arial", sans-serif';
 /** Baseline to baseline, in the 100px units the word is measured in. */
 const LINE_STEP = 92;
 type Ink = { x: number; y: number; radius: number; index: number };
+/** How many times larger than its SVG size a letter is drawn to measure its ink. */
+const SCAN = 2;
 type Letter = { index: number; x: number; y: number; width: number; height: number };
 
 /** Largest opaque square, in linear time. Unlike a stem guess, it works in O, S and Ø. */
@@ -78,9 +80,9 @@ function interior(context: CanvasRenderingContext2D, char: string, font: string)
     }
   }
   if (size < 3) return null;
-  // Scan at 3× SVG size. Inscribe a disk in the square, with room for raster disagreement.
-  return { x: (bx + 1 - size / 2 - pad - left) / 3,
-    y: (by + 1 - size / 2 - pad - ascent) / 3, radius: (size / 2 - 1) / 3 };
+  // Scanned at SCAN× SVG size. Inscribe a disk in the square, with room for raster disagreement.
+  return { x: (bx + 1 - size / 2 - pad - left) / SCAN,
+    y: (by + 1 - size / 2 - pad - ascent) / SCAN, radius: (size / 2 - 1) / SCAN };
 }
 
 function scrollParent(element: HTMLElement): HTMLElement | null {
@@ -119,6 +121,9 @@ export default function GlyphPortal({
     const art = section.querySelector<SVGSVGElement>("[data-gp-art]")!;
     const clip = section.querySelector<SVGClipPathElement>(`#${clipId}`)!;
     const glyph = section.querySelector<SVGTextElement>("[data-gp-glyph]")!;
+    const content = section.querySelector<HTMLElement>("[data-gp-content]")!;
+    // What fades with the opening frame.
+    const captions = Array.from(section.querySelectorAll<HTMLElement>("[data-gp-front], [data-gp-caption], [data-gp-field]"));
     const marks = section.querySelector<SVGGElement>("[data-gp-marks]")!;
     const choices = section.querySelector<HTMLElement>("[data-gp-choices]")!;
     const buttons = Array.from(choices.querySelectorAll<HTMLButtonElement>("button"));
@@ -156,7 +161,7 @@ export default function GlyphPortal({
     const readInk = () => {
       if (!context) return false;
       const font = getComputedStyle(glyph);
-      const scanFont = `${font.fontWeight} 300px ${font.fontFamily}`;
+      const scanFont = `${font.fontWeight} ${100 * SCAN}px ${font.fontFamily}`;
       context.font = `${font.fontWeight} 100px ${font.fontFamily}`;
       context.fontKerning = "none";
       // Where each character starts, by its index in text, and the ink of all the lines together.
@@ -178,6 +183,7 @@ export default function GlyphPortal({
       center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
       const requested = focusChar ? text.indexOf(focusChar.normalize("NFC")) : -1;
       candidates = []; letters = [];
+      const scanned = new Map<string, ReturnType<typeof interior>>(); // a letter that comes twice is scanned once
       for (const { char, index } of characters) {
         context.font = `${font.fontWeight} 100px ${font.fontFamily}`;
         const m = context.measureText(char);
@@ -185,7 +191,8 @@ export default function GlyphPortal({
         letters.push({ index, x: origin.x - m.actualBoundingBoxLeft,
           y: origin.y - m.actualBoundingBoxAscent, width: m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
           height: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent });
-        const found = interior(context, char, scanFont);
+        if (!scanned.has(char)) scanned.set(char, interior(context, char, scanFont));
+        const found = scanned.get(char);
         if (found) candidates.push({ ...found, x: found.x + origin.x, y: found.y + origin.y, index });
       }
       target = candidates.find((candidate) => candidate.index === requested) ?? [...candidates].sort((a, b) => b.radius - a.radius || Math.abs(a.x - center.x) - Math.abs(b.x - center.x))[0] ?? null;
@@ -242,15 +249,20 @@ export default function GlyphPortal({
       marks.style.opacity = String(1 - smooth(0.015, 0.17, p));
       choosing = interactive && !isStatic && p < .04;
       choices.inert = !choosing;
-      section.dataset.gpChoosing = String(choosing);
+      if (section.dataset.gpChoosing !== String(choosing)) section.dataset.gpChoosing = String(choosing);
       // Drop the clip only after the camera has already filled the viewport with ink.
       field.style.clipPath = t >= 1 ? "none" : `url(#${clipId})`;
-      section.style.setProperty("--gp-caption", String(1 - smooth(0.01, 0.16, p)));
-      section.style.setProperty("--gp-reveal", String(isStatic ? 1 : smooth(0.78, 0.9, p)));
-      section.style.setProperty("--gp-field-scale", String(1 + .16 * smooth(0, .82, p)));
-      section.style.setProperty("--gp-caption-hit", p < 0.08 ? "auto" : "none");
-      section.dataset.gpEntered = String(p >= 0.9);
-      section.dataset.gpProgress = p.toFixed(5);
+      // Set only on what uses them. On the section they would restyle everything inside it, every frame.
+      const reveal = String(isStatic ? 1 : smooth(0.78, 0.9, p));
+      for (const element of captions) {
+        element.style.setProperty("--gp-caption", String(1 - smooth(0.01, 0.16, p)));
+        element.style.setProperty("--gp-caption-hit", p < 0.08 ? "auto" : "none");
+      }
+      field.style.setProperty("--gp-reveal", reveal);
+      field.style.setProperty("--gp-field-scale", String(1 + .16 * smooth(0, .82, p)));
+      content.style.setProperty("--gp-shown", reveal);
+      const entered = String(p >= 0.9);
+      if (section.dataset.gpEntered !== entered) section.dataset.gpEntered = entered;
       if (p !== lastProgress) { lastProgress = p; progressRef.current?.(p); }
     };
 
@@ -365,6 +377,7 @@ export default function GlyphPortal({
     <section ref={sectionRef} id={uid} className={className} aria-label={lines.join(" ")}
       style={{ "--gp-length": length, "--gp-characters": Math.max(...lines.map((line) => Array.from(line).length)), ...style } as CSSProperties}>
       <style>{`
+        @property --gp-shown{syntax:"<number>";inherits:false;initial-value:0;}
         ${q}{--gp-paper:#fff;--gp-ink:#0c1212;--gp-field:#0b3b2a;--gp-foreground:#fbfbfa;position:relative;isolation:isolate;background:var(--gp-paper);color:var(--gp-ink);font-family:Arial,sans-serif;}
         ${q}>[data-gp-viewport]{position:absolute;inset:0 auto auto 0;height:100vh;height:100svh;width:0;pointer-events:none;visibility:hidden;}
         ${q} [data-gp-pin]{position:relative;height:var(--gp-height,100svh);overflow:clip;isolation:isolate;container-type:size;}
@@ -397,7 +410,7 @@ export default function GlyphPortal({
         ${q} [data-gp-content]{box-sizing:border-box;position:relative;min-height:var(--gp-height,100svh);padding:clamp(32px,7%,100px);display:grid;align-content:center;color:var(--gp-foreground);background:var(--gp-field);overflow-wrap:anywhere;}
         ${q}[data-gp-motion=on] [data-gp-pin]{position:sticky;top:0;}
         ${q}[data-gp-motion=off] [data-gp-hint]{display:none;}
-        ${q}[data-gp-motion=on] [data-gp-content]{margin-top:calc((var(--gp-length) - 1) * var(--gp-height));background:transparent;opacity:var(--gp-reveal,0);pointer-events:none;}
+        ${q}[data-gp-motion=on] [data-gp-content]{margin-top:calc((var(--gp-length) - 1) * var(--gp-height));background:transparent;opacity:var(--gp-shown,0);pointer-events:none;}
         ${q}[data-gp-motion=on][data-gp-entered=true] [data-gp-content]{pointer-events:auto;}
         ${q}[data-gp-motion=on]:has([data-gp-content]:focus-within) [data-gp-field]{clip-path:none!important;}
         ${q}[data-gp-motion=on] [data-gp-content]:focus-within{opacity:1;pointer-events:auto;}

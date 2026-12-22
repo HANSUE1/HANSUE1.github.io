@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react"
-import AboutChapters, { PORTAL_LENGTH } from "@/components/about-chapters"
+import AboutChapters, { PORTAL_LENGTH } from "@/components/chapters"
 import GlyphPortal, { type GlyphPortalStyle } from "@/components/ui/glyph-portal"
 
 // The dev title: "Software developer", on two lines, cut out of the dark. The room of the Investigate chapter shows
 // through the letters, and a light in it follows the pointer. Scrolling flies the camera into one letter (hover or arrow keys choose which) until
-// the room fills the screen, it goes dark, and the chapters inside appear on it (about-chapters.tsx). Styling: css/main.css (.name-portal, .portal-field).
+// the room fills the screen, it goes dark, and the chapters inside appear on it (chapters/). Styling: css/main.css (.name-portal, .portal-field).
 export const TITLE_WORD = "Software\ndeveloper"
 
 const STYLE: GlyphPortalStyle = {

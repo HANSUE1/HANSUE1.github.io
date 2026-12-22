@@ -4,31 +4,17 @@ Run it from the project root before you push:  python tools/smoke.py
 Needs playwright, like tools/resume/build.py. Exits with an error if any check fails.
 """
 import asyncio
-import functools
-import http.server
-import pathlib
-import threading
 
-from playwright.async_api import async_playwright
+from local_site import open_site
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
 SECTIONS = ['home', 'skills', 'projects', 'archive', 'tools', 'experience', 'thoughts', 'contact']
 failures = []
-
-
-class Server(http.server.ThreadingHTTPServer):
-    request_queue_size = 128  # several pages load at once; the default of 5 refuses some of their files
 
 
 def check(name, passed, detail=''):
     print('ok  ' if passed else 'FAIL', name, '' if passed else detail)
     if not passed:
         failures.append(name)
-
-
-class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
 
 
 async def open_page(browser, url, **options):
@@ -89,6 +75,7 @@ async def room(browser, url):
     await page.wait_for_selector('html.room-on', timeout=25000, state='attached')
     await page.wait_for_timeout(1200)
     check('the page draws the room', await page.locator('#room canvas').count() == 1)
+    check('the room has its own thread', len(page.workers) == 1, len(page.workers))
     visible = "getComputedStyle(document.querySelector('.hero-title')).opacity"
     check('the headline shows', await page.evaluate(visible) == '1')
     picture = await page.screenshot()
@@ -97,6 +84,13 @@ async def room(browser, url):
     check('scrolling moves the camera', await page.screenshot() != picture)
     check('the headline gives way', await page.evaluate(visible) == '0')
     check('room: no script errors', not page.crashes, page.crashes)
+    await page.context.close()
+    older = await open_page(browser, 'about:blank')
+    await older.add_init_script('delete window.OffscreenCanvas')
+    await older.goto(url + '#home')
+    await older.wait_for_selector('html.room-on', timeout=25000, state='attached')
+    check('no OffscreenCanvas: the room runs on the page', len(older.workers) == 0 and not older.crashes, older.crashes)
+    await older.context.close()
     calm = await open_page(browser, url + '#home', reduced_motion='reduce')
     await calm.wait_for_timeout(2500)
     still = await calm.evaluate("[document.documentElement.classList.contains('room-on'), document.querySelector('.hero .shot-still').naturalWidth]")
@@ -138,17 +132,12 @@ async def layout(browser, url, width, height):
 
 
 async def main():
-    server = Server(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f'http://127.0.0.1:{server.server_port}/'
-    async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(args=['--enable-gpu', '--ignore-gpu-blocklist'])  # WebGL on the CPU is too slow to time
+    async with open_site() as (browser, url):
         await asyncio.gather(first_visit(browser, url), behaviour(browser, url), layout(browser, url, 320, 640))
         # One at a time, because these are the heaviest on the graphics card.
         await room(browser, url)
         await crime_scene(browser, url)
         await asyncio.gather(*(layout(browser, url, *size) for size in [(821, 700), (1200, 800)]))
-        await browser.close()
     raise SystemExit(f'{len(failures)} failed' if failures else 0)
 
 

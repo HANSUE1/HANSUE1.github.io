@@ -25,7 +25,14 @@
     return value;
   };
 
-  const ownerDate = (when) => new Date(when).toLocaleDateString('en-CA', { timeZone: GITHUB_TIME_ZONE }); // YYYY-MM-DD
+  // Making a formatter costs far more than using it, and the graph prints about a hundred dates: each is made once, when first needed.
+  const formatters = {};
+  const print = (when, locale, options) => (formatters[locale + JSON.stringify(options)] ??= new Intl.DateTimeFormat(locale, options)).format(new Date(when));
+  const ownerDate = (when) => print(when, 'en-CA', { timeZone: GITHUB_TIME_ZONE }); // YYYY-MM-DD
+  // Dates are calendar days, so read and print them in UTC or they shift a day in some time zones.
+  const monthOf = (date) => print(date, 'en-US', { timeZone: 'UTC', month: 'short' });
+  const dayOf = (date) => print(date, 'en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+  const fullDayOf = (date) => print(date, 'en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
   const nextDate = (date) => new Date(Date.parse(date + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
 
   // Commits per day across recently pushed repos, and how many public repos there are. Default branches and non-forks
@@ -76,12 +83,9 @@
       if (text) el.textContent = text;
       return el;
     };
-    // Dates are calendar days, so read and print them in UTC or they shift a day in some time zones.
-    const parse = (date) => new Date(date + 'T00:00:00Z');
-    const format = (date, options) => parse(date).toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
     const plural = (count) => count + (count === 1 ? ' contribution' : ' contributions');
 
-    const firstRow = parse(days[0].date).getUTCDay();
+    const firstRow = new Date(days[0].date + 'T00:00:00Z').getUTCDay();
     const weeks = Math.ceil((firstRow + days.length) / 7);
     const cells = make('span', 'github-cells');
     const months = make('span', 'github-months');
@@ -90,13 +94,13 @@
     days.forEach((day, i) => {
       const cell = make('span', 'github-cell');
       cell.dataset.level = day.level;
-      if (day.level !== 'none') cell.dataset.tip = plural(day.count) + ' on ' + format(day.date, { month: 'short', day: 'numeric', year: 'numeric' });
+      if (day.level !== 'none') cell.dataset.tip = plural(day.count) + ' on ' + fullDayOf(day.date);
       if (i === 0) cell.style.gridRowStart = firstRow + 1;
       cells.append(cell);
 
       // Label each month over the week it starts in.
-      if (parse(day.date).getUTCDate() === 1) {
-        const label = make('span', '', format(day.date, { month: 'short' }));
+      if (day.date.endsWith('-01')) {
+        const label = make('span', '', monthOf(day.date));
         label.style.gridColumnStart = Math.floor((firstRow + i) / 7) + 1;
         months.append(label);
       }
@@ -104,8 +108,8 @@
 
     const total = days.reduce((sum, day) => sum + day.count, 0);
     const latest = days.findLast((day) => day.count > 0);
-    const range = format(days[0].date, { month: 'short' }) + '–' + format(days.at(-1).date, { month: 'short' });
-    const summary = plural(total) + ' in ' + range + (latest ? ', latest ' + format(latest.date, { month: 'short', day: 'numeric' }) : '');
+    const range = monthOf(days[0].date) + '–' + monthOf(days.at(-1).date);
+    const summary = plural(total) + ' in ' + range + (latest ? ', latest ' + dayOf(latest.date) : '');
     const caption = make('span', '', summary);
     const legend = make('span', 'github-legend');
     legend.setAttribute('aria-hidden', 'true');
@@ -127,9 +131,7 @@
     graph.replaceChildren(months, cells, foot);
   };
 
-  const initGithubGraph = async () => {
-    const graph = document.querySelector('#github-graph');
-    if (!graph) return;
+  const loadGithubGraph = async (graph) => {
     try {
       // Commits are only a top-up: if they fail (say GitHub's 60 requests an hour per visitor), show the calendar alone.
       const { days, repoCount } = await remembered('github-work', async () => {
@@ -155,5 +157,13 @@
     }
   };
 
-  initGithubGraph();
+  // Not before the visitor gets near it: the page has enough to do while it opens.
+  const graph = document.querySelector('#github-graph');
+  if (graph) {
+    new IntersectionObserver(([{ isIntersecting }], observer) => {
+      if (!isIntersecting) return;
+      observer.disconnect();
+      loadGithubGraph(graph);
+    }, { rootMargin: '150% 0px' }).observe(graph);
+  }
 })();

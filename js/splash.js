@@ -51,8 +51,8 @@
       splash.remove();
     }, reduced ? 300 : 1000);
   };
-  // Long enough for the pillar's ~2s ignition to settle before the page shows through.
-  const timer = setTimeout(leave, reduced ? 1600 : 4500);
+  // Long enough for the pillar's ~2s ignition to be seen before the page shows through.
+  const timer = setTimeout(leave, reduced ? 1600 : 2500);
 
   // Skip early on any click, key or scroll attempt, after a short beat so the name registers.
   setTimeout(() => {

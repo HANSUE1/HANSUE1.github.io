@@ -499,14 +499,16 @@ const Iridescence = ({
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(root);
     const visibility = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
+      // Not isIntersecting: that is also true when the field only touches the screen's edge, as it does while the hero is
+      // on screen, and the shader would keep running unseen.
+      visible = entries.at(-1).intersectionRatio > 0;
       if (visible) {
         last = 0;
         wake();
       } else {
         pointer.inside = false; // moves are ignored while hidden, so don't brush from a stale position on return
       }
-    });
+    }, { threshold: 0.001 });
     visibility.observe(root);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });

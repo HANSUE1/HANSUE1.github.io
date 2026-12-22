@@ -1,86 +1,91 @@
-# Hans Santos — Portfolio
+# Hans Santos · Portfolio
 
-Portfolio of Hans Curt Austin C. Santos, Computer Science student at National University (Digital Forensics). Live at https://hansue1.github.io/
+**Live: [hansue1.github.io](https://hansue1.github.io/)**
 
-Built with plain HTML, CSS, and JavaScript. Three parts (the opening name title, the Archive's glass folders and the side menu) are React islands built with Vite; its output is committed, so the site itself still needs no build to run.
+[![Hero of the portfolio: Build it. Trace it.](images/og.jpg)](https://hansue1.github.io/)
 
-## Run locally
+The portfolio of Hans Curt Austin C. Santos, a Computer Science student at National University specializing in Digital Forensics. It is a static page with a few interactive pieces where they earn their place.
 
-Open `index.html` in a browser, or serve this folder with Python:
+## Highlights
+
+- **A title you fly into.** "Software developer" is cut out of a live WebGL surface. Scrolling takes the camera through a letter into four short chapters, and a skip button goes straight to the portfolio.
+- **A city built from git history.** In the Build chapter, public repositories are buildings: height is lines of code, floors are languages, and a timeline rewinds the commits.
+- **Live GitHub activity.** The contributions graph tops up GitHub's calendar with recent commits, so today's work shows up today.
+- **Works for everyone.** Keyboard navigation, visible focus, screen-reader text and reduced-motion support. The main content also works without JavaScript.
+
+## Built with
+
+| Part | Technology |
+| --- | --- |
+| Page | HTML, CSS and JavaScript, with no framework |
+| Interactive islands | React 19, TypeScript, Tailwind CSS 4, bundled by Vite |
+| Motion | GSAP with ScrollTrigger |
+| Graphics | WebGL shaders adapted from [React Bits](https://reactbits.dev) |
+| Hosting | GitHub Pages |
+
+## Run it
+
+The built files are committed, so any static server works:
 
 ```bash
 python -m http.server 8000
 ```
 
-Then visit `http://localhost:8000`.
+Then open `http://localhost:8000`.
 
-### Editing the React island
-
-The React islands use React + TypeScript + Tailwind v4, set up for shadcn (`components.json`, components in `src/components/ui`, the `@/` alias pointing at `src/`). After changing anything in `src/`:
+To work on it you need Node.js. The tests also need Python with [Playwright](https://playwright.dev/python/).
 
 ```bash
-npm install        # once
-npm run build      # type-checks, then writes js/react/islands.js and islands.css
+npm install
+npm run build            # after a change in src/: type-check, bundle to js/react/, refresh the ?v= hashes
+npm run stamp            # after a change in css/ or js/ only: refresh the ?v= hashes
+npm run watch            # rebuild src/ on every save
+python tools/smoke.py    # check the site in a real browser before you push
 ```
 
-Commit `js/react/` along with your `src/` changes: GitHub Pages serves the built files as they are. `npm run watch` rebuilds on every save while you work. Tailwind runs without its reset (preflight) and with a `tw:` prefix (`tw:flex`), so it never touches the hand-written CSS. Add shadcn components with `npx shadcn@latest add <name>`.
+Commit `js/react/` and `index.html` with your changes. GitHub Pages serves them as they are, and the `?v=` hashes are what make browsers load the new files.
 
 ## Structure
 
 ```
-index.html                     page markup, meta tags, JSON-LD
-favicon.svg
-css/main.css                   tokens → base → sections → responsive breakpoints
-css/splash.css                 opening splash (light pillar + name) and its fade-out
-css/components/                styles for the components below
-js/main.js                     deep links, nav highlighting, back-to-top, article dialog, contact form, GitHub graph, GSAP motion
-js/splash.js                   splash timing: hold, skip on click/key/scroll, fade out, then start the hero motion
-js/components/glass-icons.js   GlassIcons: Tools section icons (WebGL glass, CSS fallback)
-files/                         the resume and CV PDFs, printed from tools/resume/
-tools/                         build-history.py (the Build chapter's numbers) and resume/ (the PDFs' source)
-js/components/reflective-card.js  ReflectiveCard: brushed-metal profile card
-js/components/light-pillar.js  LightPillar: band of light behind the splash
-images/                        WebP photo and project screenshots
-src/components/ui/             shadcn-style UI components (glyph-portal.tsx, glass-folder-cards.tsx, Iridescence.jsx, BranchedMenu.jsx; unchanged from their sources, except multi-line words in glyph-portal.tsx, props that glide to new values in Iridescence.jsx, and the activeValue and ariaLabel props in BranchedMenu.jsx)
-src/components/name-portal.tsx the opening title: GlyphPortal set up with the name, colours and the surface's look per chapter
-src/components/about-chapters.tsx the four chapters inside the title, and the dock that switches them
-src/components/build-city.tsx  the Build chapter's city of the public repos
-src/data/build-history.json    its numbers, written by tools/build-history.py
-src/components/archive-desk.tsx  the Archive's three folders: projects from the page's cards, labs and documents listed in the file
-src/components/site-menu.tsx   the side menu: BranchedMenu set up with the page's sections, following the scroll
-src/main.tsx                   bundle entry: loads every island below
-src/islands/portal.tsx         mounts the title into #name-portal once the Poppins face is ready
-src/islands/archive.tsx        mounts the Archive into #archive-desk
-src/islands/menu.tsx           mounts the side menu into #side-menu
-js/react/                      built island (generated by `npm run build`; do not edit)
+index.html              content, meta tags and the icon sprite
+css/main.css            design tokens, sections, then breakpoints
+css/splash.css          the opening splash
+css/components/         styles for the larger components
+js/main.js              navigation, deep links, article dialog, contact form
+js/motion.js            hero entrance, scroll reveals, profile card
+js/github-graph.js      contributions graph and live repository count
+js/splash.js            splash timing
+js/components/          WebGL components in plain JavaScript
+js/react/               built output of src/ (do not edit)
+src/islands/            where each React component mounts on the page
+src/components/         title, chapters, city, archive and side menu
+src/components/ui/      third-party components, adapted
+src/data/               numbers behind the city, generated
+tools/                  smoke test, version hashes, city data, resume PDFs
 ```
 
-The files in `js/components/` are plain-JavaScript ports of [React Bits](https://reactbits.dev) components (JS + CSS variant). Their shaders and helpers are the original source unchanged; only the part that replaced React is rewritten, so each one is set up with a function call (`GlassIcons(el, options)`, `ReflectiveCard(el, options)`, `LightPillar(el, options)`) that takes the same options as the React props. A React component that should run as-is (like the glass folders) goes in `src/` instead and mounts as an island.
+## Change the content
 
-Layout breakpoints: base styles are the tablet layout (561–820px); `≤560px` is mobile; `≥821px` pins the profile card on the right and puts sections in a rail to its left, with a compact card on short screens (`max-height: 860px`, tighter still at `730px`). From `1200px` up the side menu takes a column of its own (`--menu-col`) on the far left, and the rail narrows to make room.
+| To change | Edit |
+| --- | --- |
+| Text, projects, experience, field notes | `index.html` (a field note's full text is its `data-copy`) |
+| Contact email | `CONTACT_EMAIL` in `js/main.js`, and the links in `index.html` |
+| Labs and documents in the Archive | `src/components/archive-desk.tsx`. The Projects folder fills itself from the project cards. |
+| Menus | The links in `index.html`, and `ITEMS` in `src/components/site-menu.tsx` for wide screens |
+| The chapters inside the title | `src/components/about-chapters.tsx` |
+| Resume and CV | `tools/resume/*.html`, then `python tools/resume/build.py` |
+| The city's numbers | `python tools/build-history.py`, then `npm run build` |
 
-## Editing
+The resume and CV are public once pushed, so leave out private details such as a phone number.
 
-- **Content** lives in `index.html`: profile card with the GitHub contributions graph below it, showing the last two months and this one (its username and time zone are `GITHUB_USER` and `GITHUB_TIME_ZONE` in `js/main.js`), hero, projects, experience, tools, soft skills, articles (`data-copy` holds an article's full text) and contact form.
-- **How I Work** (the skill meters under the hero stats): each `.skill` item's `style="--value: 75"` sets its level (0–100); keep the visible `75%` text in step with it.
-- **Archive folders**: Projects is filled from the `.project-card` elements, so a new project appears in its folder automatically. Labs is the `LABS` list in `src/components/archive-desk.tsx`. Folder options (labels, art, menus) are in `src/components/archive-desk.tsx`.
-- **Side menu**: the branch names, labels and icons are `ITEMS` in `src/components/site-menu.tsx`. Each child's `value` is the `id` of its section.
-- **Contact email**: `CONTACT_EMAIL` at the top of `js/main.js`. The form has no backend; it opens the visitor's email app.
-- **Component options** (icon size, card tilt, colors): the `GlassIcons(...)` and `ReflectiveCard(...)` calls in `js/main.js`, and the `LightPillar(...)` call in `js/splash.js`.
-- **Cache busting**: after changing a CSS or JS file, bump the `?v=` number on its tag in `index.html`. GitHub Pages lets browsers cache files, so without it visitors (and you) can keep seeing the old version.
+## Technical notes
 
-## Behaviour
+- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px the profile card is pinned beside the content. From 1200px a side menu replaces the top bar.
+- **Splash.** It shows once per browser tab and never on a link to a section. Open a new tab to see it again.
+- **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash.
+- **Contact form.** There is no backend. It opens the visitor's email app with the message filled in.
 
-The first visit in a browser tab opens on a splash: a LightPillar band (cyan) behind the name, held for 4.5s (or until a click, key press or scroll) and then faded out to the page, at which point the hero entrance plays. An inline script in `<head>` decides whether to show it (`sessionStorage` key `introSeen`); to see it again, open the site in a new tab. If `js/splash.js` fails to load, `css/splash.css` still fades the splash out after 6s.
+## Contact
 
-The Tools section uses glass icons: each link in `#tool-icons` holds an inline SVG glyph, its label text, and a `data-color` plate color. The profile card (`#profile-card`) is a ReflectiveCard holding the photo, name, role and social links; its colors are also set in `css/main.css`, so it is styled before its script runs.
-
-The How I Work meters are 20 ticks drawn by CSS from `--value`; with GSAP they light up tick by tick while the percentage counts up as each row scrolls in, and hovering a row sweeps a highlight across its meter. The site runs in three stages: landing page (the splash) → dev title → portfolio, joined by plain fades: the splash fades out and the title fades in after it (`css/splash.css`, `.portal-shell` in `css/main.css`); the title fades out and the hero fades in as you scroll between them (scrubbed GSAP fades in `js/main.js`), reversing on the way back up. While the dev title still covers most of the screen, `initTitleStage` in `js/main.js` puts `title-stage` on `<html>`, which hides the nav, the pinned profile card and the back-to-top button; as the title scrolls off they return and the profile card plays its entrance.
-
-The dev title is a GlyphPortal: "Software developer", on two lines, cut out of a live React Bits Iridescence surface (`src/components/ui/Iridescence.jsx`, the JS + CSS variant, typed by `Iridescence.d.ts`), which follows the pointer and swirls on click. The word is `TITLE_WORD` in `src/components/name-portal.tsx`; a `\n` in it starts a new line. Hovering a letter (or the arrow keys) picks which one to enter; scrolling flies the camera into that letter until the field fills the screen and the copy inside it appears, then the hero follows, whose entrance plays as it scrolls into view. With reduced motion it is a static title and panel; without WebGL the surface falls back to a flat pale chrome; without JS, the words in plain text.
-
-Inside the letter are four chapters (`src/components/about-chapters.tsx`, styled by `css/components/about-chapters.css`), each with its verb built into the pointer. About: a lens magnifies the statement. Investigate: the room goes dark and the pointer lifts redaction bars off the sentence. Build: every public repo is a building whose height is its real line count, with one floor per language (`src/components/build-city.tsx`). The city rises through the git history week by week, dragging spins it, pointing at a building pulls its floors apart, and the commit timeline rewinds it. To refresh its numbers, run `python tools/build-history.py` and then `npm run build`. Collaborate: a second cursor labelled Hans follows yours, selects the roles and ends on the contact link. The dock at the bottom centre switches chapters with a fade (arrow keys work too), and scrolling walks through them while the screen stays pinned. The surface glides to a new look in each one (`LOOKS` in `name-portal.tsx`). With reduced motion or without WebGL, the plain copy shows instead. Everything the visitor has to read lifts or appears by itself on touch screens or when left alone.
-
-The Archive's three glass folders lean open on hover, fan their files out on click, and close on Escape or a click outside. Projects (smoked glass) holds each project's screenshot linked to its repository and a `···` menu with all repositories; Labs holds public coursework and practice repos that have no card on the page, each opening in a new tab; Resume & CV holds both PDFs, which open in a new tab; to change them, edit `tools/resume/resume.html` or `cv.html` and run `python tools/resume/build.py`. They are public once pushed, so keep private details such as a phone number out of them.
-
-The side menu (from 1200px up) lists the same sections as the top nav, grouped into branches that fold on click. Its line travels to the section on screen, and it hides with the nav on the dev title. The section navigation highlights the current section, article cards open a reading dialog, the contact form prepares an email via `mailto:`, and a back-to-top button appears on scroll. Motion uses GSAP + ScrollTrigger (loaded from jsDelivr with integrity hashes); without them, or with reduced motion enabled, the page renders fully static. Everything is reachable by keyboard (skip link, visible focus rings).
+[LinkedIn](https://www.linkedin.com/in/hans-curt-austin-santos-3b1554391/) · [GitHub](https://github.com/HANSUE1) · [hans.rjj12@gmail.com](mailto:hans.rjj12@gmail.com)

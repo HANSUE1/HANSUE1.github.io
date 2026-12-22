@@ -1,4 +1,4 @@
-"""Smoke test: opens the site in Chromium and checks what must never break. Takes about 25 seconds.
+"""Smoke test: opens the site in Chromium and checks what must never break. Takes about 30 seconds.
 
 Run it from the project root before you push:  python tools/smoke.py
 Needs playwright, like tools/resume/build.py. Exits with an error if any check fails.
@@ -65,8 +65,11 @@ async def behaviour(browser, url):
     await page.click('#contact-form button')
     check('empty contact form is not sent', await page.text_content('#form-feedback') == '')
     await jump(page, 'archive')
-    check('side menu follows the scroll', 'Archive' in await page.evaluate("document.querySelector('#side-menu [aria-current]')?.textContent ?? ''"))
+    check('nav follows the scroll', await page.text_content('.nav-link[aria-current]') == 'Archive')
     check('archive has its three folders', await page.locator('#archive-desk .gf-root').count() == 3)
+    await jump(page, 'projects')
+    await page.wait_for_selector('.project-image.is-live', timeout=20000)
+    check('a project runs on the live 3D laptop', True)
     await jump(page, 'thoughts')
     await page.click('.thought-card')
     check('field note opens', await page.locator('#article-dialog').is_visible())
@@ -76,7 +79,7 @@ async def behaviour(browser, url):
     await page.wait_for_timeout(300)
     await page.emulate_media(reduced_motion='no-preference')
     await page.wait_for_timeout(500)
-    hidden = await page.evaluate("[...document.querySelectorAll('.stats, .hero-intro, .project-card, .experience-item')].filter(el => getComputedStyle(el).opacity !== '1').length")
+    hidden = await page.evaluate("[...document.querySelectorAll('.hero-title span, .hero-intro, .project-card, .experience-item')].filter(el => getComputedStyle(el).opacity !== '1').length")
     check('changing the motion setting keeps content visible', hidden == 0, hidden)
     check('behaviour: no script errors', not page.crashes, page.crashes)
 
@@ -109,8 +112,7 @@ async def layout(browser, url, width, height):
         await jump(page, section)
     spill = await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
     check(f'{width}px: no sideways scroll', spill <= 0, spill)
-    menus = await page.locator('.site-header:visible, #side-menu:visible').count()
-    check(f'{width}px: exactly one menu', menus == 1, menus)
+    check(f'{width}px: the nav shows', await page.locator('.site-header').is_visible())
     check(f'{width}px: no script errors', not page.crashes, page.crashes)
 
 

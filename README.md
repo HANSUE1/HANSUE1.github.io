@@ -9,6 +9,7 @@ The portfolio of Hans Curt Austin C. Santos, a Computer Science student at Natio
 ## Highlights
 
 - **A title you fly into.** "Software developer" is cut out of a live WebGL surface. Scrolling takes the camera through a letter into four short chapters, and a skip button goes straight to the portfolio.
+- **A desk under a lamp.** The portfolio's pictures are 3D scenes. On a computer they turn as you scroll and follow the pointer, and each project runs on the screen of an old laptop.
 - **A 3D crime scene.** The Investigate chapter is a dark room with five pieces of digital evidence. The pointer is the flashlight, and each piece you pick up recovers part of the sentence.
 - **A city built from git history.** In the Build chapter, public repositories are buildings: height is lines of code, floors are languages, and a timeline rewinds the commits.
 - **Live GitHub activity.** The contributions graph tops up GitHub's calendar with recent commits, so today's work shows up today.
@@ -21,7 +22,7 @@ The portfolio of Hans Curt Austin C. Santos, a Computer Science student at Natio
 | Page | HTML, CSS and JavaScript, with no framework |
 | Interactive islands | React 19, TypeScript, Tailwind CSS 4, bundled by Vite |
 | Motion | GSAP with ScrollTrigger |
-| Graphics | three.js for the crime scene, and WebGL shaders adapted from [React Bits](https://reactbits.dev) |
+| Graphics | three.js for the desk and the crime scene, and WebGL shaders adapted from [React Bits](https://reactbits.dev) |
 | 3D models and textures | [Poly Haven](https://polyhaven.com) (CC0), made smaller for the web. The devices, markers and tape are built in code. |
 | Hosting | GitHub Pages |
 
@@ -42,6 +43,7 @@ npm install
 npm run build            # after a change in src/: type-check, bundle to js/react/, refresh the ?v= hashes
 npm run stamp            # after a change in css/ or js/ only: refresh the ?v= hashes
 npm run watch            # rebuild src/ on every save
+python tools/desk-posters.py  # after a change to a desk scene or a project's screenshot: print images/desk/ again
 python tools/smoke.py    # check the site in a real browser before you push
 ```
 
@@ -54,17 +56,21 @@ index.html              content, meta tags and the icon sprite
 css/main.css            design tokens, sections, then breakpoints
 css/components/         styles for the larger components
 js/main.js              navigation, deep links, article dialog, contact form
-js/motion.js            hero entrance, tape, UV lamp, profile card
+js/motion.js            the lamp coming on in the hero
+js/desk.js              turns the desk pictures into live 3D scenes
 js/github-graph.js      contributions graph and live repository count
 js/components/          WebGL components in plain JavaScript
 js/react/               built output of src/ (do not edit)
 src/islands/            where each React component mounts on the page
-src/components/         title, chapters, city, archive and side menu
+src/components/         title, chapters, city and archive
 src/components/ui/      third-party components, adapted
-src/crime-scene/        the 3D room, its own bundle
+src/scenes.ts           the two 3D parts below, one bundle of their own
+src/desk/               the still lifes under the lamp
+src/crime-scene/        the room in the Investigate chapter
+images/desk/            the still lifes as pictures, printed by tools/desk-posters.py
 models/crime-scene/     3D models and textures
 src/data/               numbers behind the city, generated
-tools/                  smoke test, version hashes, city data, resume PDFs
+tools/                  smoke test, desk pictures, version hashes, city data, resume PDFs
 ```
 
 ## Change the content
@@ -74,7 +80,8 @@ tools/                  smoke test, version hashes, city data, resume PDFs
 | Text, projects, experience, field notes | `index.html` (a field note's full text is its `data-copy`) |
 | Contact email | `CONTACT_EMAIL` in `js/main.js`, and the links in `index.html` |
 | Labs and documents in the Archive | `src/components/archive-desk.tsx`. The Projects folder fills itself from the project cards. |
-| Menus | The links in `index.html`, and `ITEMS` in `src/components/site-menu.tsx` for wide screens |
+| Menu | The links in `index.html` |
+| A project's screenshot | `images/project-*.webp`, then `python tools/desk-posters.py` |
 | The chapters inside the title | `src/components/about-chapters.tsx`. Its `EVIDENCE` list pairs each device with its words, in the order of `STOPS` in `src/crime-scene/scene.ts`. |
 | Resume and CV | `tools/resume/*.html`, then `python tools/resume/build.py` |
 | The city's numbers | `python tools/build-history.py`, then `npm run build` |
@@ -83,10 +90,10 @@ The resume and CV are public once pushed, so leave out private details such as a
 
 ## Technical notes
 
-- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px each section's title sits in a narrow column beside its content. From 1200px a side menu replaces the top bar.
-- **Look.** The page is an investigation at night: a dark blue wall, yellow barrier tape, ultraviolet light, and work pinned or taped up. The colours and fonts are the tokens at the top of `css/main.css`. The title's surface has its own colours in `src/components/name-portal.tsx`, the side menu in `src/components/site-menu.tsx`.
-- **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash. The crime scene is the one exception: it shares no code with the islands, so it is a second entry in `vite.config.ts`, loaded from the address in the `data-crime-scene` link in `index.html`.
-- **Crime scene loading.** The browser fetches its code when idle. The models load only when a visitor gets close, and not at all with reduced motion, data saver or no WebGL. The words then show without the room.
+- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px the hero fills the screen and most sections put their 3D scene beside the text.
+- **Look.** The page is a dark room with one desk lamp on: amber light on warm black, large thin type, and 3D objects instead of boxes. The Investigate chapter keeps its own colours and fonts, set in `css/components/about-chapters.css`. The colours and fonts are the tokens at the top of `css/main.css`. The title's surface has its own colours in `src/components/name-portal.tsx`.
+- **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash. The 3D scenes are the one exception: they share no code with the islands, so `src/scenes.ts` is a second entry in `vite.config.ts`, loaded from the address in the `data-scenes` link in `index.html`.
+- **3D loading.** The browser fetches the code when idle. Models load only when a visitor gets close, and not at all with reduced motion, data saver or no WebGL. Then the desk stays a set of pictures, as it always is on phones, and the crime scene's words show without the room.
 - **Contact form.** There is no backend. It opens the visitor's email app with the message filled in.
 
 ## Contact

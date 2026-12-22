@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
 import BuildCity from "@/components/build-city"
+import { holdRoom, loadRoom, releaseRoom } from "@/crime-scene/room"
 import type { CrimeScene } from "@/crime-scene/scene"
 
 // What you find inside the letter once the dev title's camera lands: four chapters, each with its verb built into the
 // pointer. About is a magnifying lens, Investigate is a 3D crime scene with a flashlight (src/crime-scene), Build spins a city made of the real repos, Collaborate
 // brings a second cursor. The dock at the bottom centre switches chapters with a fade; scrolling walks through them too,
 // so nobody misses the copy. With reduced motion or without WebGL the plain copy below shows instead.
-// Styling: css/components/about-chapters.css. The sheet's colour per chapter: .portal-field in css/main.css.
+// Styling: css/components/about-chapters.css.
 
 export const CHAPTERS = [
   { id: "about", label: "About" },
@@ -118,7 +119,7 @@ function AboutPanel({ running }: PanelProps) {
 
 /** Loads the 3D room once the visitor is near it. The word "off" means it cannot run here, and the chapter does without. */
 function useCrimeScene(near: boolean) {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const host = useRef<HTMLDivElement>(null)
   const spots = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<CrimeScene | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "off">("loading")
@@ -127,39 +128,35 @@ function useCrimeScene(near: boolean) {
 
   useEffect(() => {
     if (!wanted) return
-    const file = document.querySelector<HTMLLinkElement>("link[data-scenes]")?.href
-    const { saveData } = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection ?? {}
-    if (!file || saveData) return setState("off")
     let left = false
-    let room: CrimeScene | null = null
     const off = () => { if (!left) { setScene(null); setState("off") } }
-    // A whole separate file, not one of Vite's lazy chunks: those would load this bundle a second time.
-    import(/* @vite-ignore */ file)
-      .then((module: typeof import("@/scenes")) => module.createCrimeScene(canvas.current!, Array.from(spots.current!.children) as HTMLElement[], off))
-      .then((made) => {
-        if (left) return made.dispose()
-        room = made
-        setScene(made)
-        setState("ready")
-      })
-      .catch((error) => { console.warn("The 3D crime scene could not start.", error); off() })
-    return () => { left = true; room?.dispose() }
+    loadRoom(off).then((room) => {
+      if (left) return
+      setScene(room)
+      setState("ready")
+    }, off)
+    return () => { left = true }
   }, [wanted])
 
-  return { canvas, spots, scene, state }
+  return { host, spots, scene, state }
 }
 
 function InvestigatePanel({ running, near }: PanelProps) {
-  const { canvas, spots, scene, state } = useCrimeScene(near)
+  const { host, spots, scene, state } = useCrimeScene(near)
   const [found, setFound] = useState<number[]>([])
   const [open, setOpen] = useState<number | null>(null)
   const back = useRef<HTMLButtonElement>(null)
   const done = found.length === EVIDENCE.length
 
   useEffect(() => {
-    scene?.run(running)
     if (!running) setOpen(null)
-  }, [scene, running])
+    if (!scene || !running) return
+    // The page further down uses the same room, so take it back and set it up for this chapter.
+    scene.tour(null)
+    scene.spots(Array.from(spots.current!.children) as HTMLElement[])
+    holdRoom(host.current!, scene)
+    return () => releaseRoom(host.current, scene)
+  }, [scene, running, host, spots])
   useEffect(() => scene?.focus(open), [scene, open])
   useEffect(() => EVIDENCE.forEach((_, i) => scene?.found(i, found.includes(i))), [scene, found])
 
@@ -209,7 +206,7 @@ function InvestigatePanel({ running, near }: PanelProps) {
       onPointerMove={aim} onPointerDown={aim} onPointerLeave={() => scene?.aim(null)}
       onKeyDown={(event) => event.key === "Escape" && leave()}
     >
-      <canvas className="crime-room" ref={canvas} aria-hidden="true" onClick={leave} />
+      <div className="crime-room" ref={host} aria-hidden="true" onClick={leave} />
       <div className="crime-spots" ref={spots} inert={state !== "ready" || open !== null}>
         {EVIDENCE.map(({ device }, i) => (
           <button className="crime-spot" type="button" key={device} aria-label={`Examine evidence ${i + 1}: ${device}`} onClick={() => examine(i)}>
@@ -317,7 +314,7 @@ function CollaboratePanel({ running }: PanelProps) {
 function Dock({ chapter, onSelect }: { chapter: number; onSelect: (next: number, focus?: boolean) => void }) {
   const dock = useRef<HTMLDivElement>(null)
 
-  // The white thumb slides under the current tab. Tabs change width on phones, so it is measured, not computed.
+  // The light thumb slides under the current tab. Tabs change width on phones, so it is measured, not computed.
   useLayoutEffect(() => {
     const host = dock.current
     if (!host) return

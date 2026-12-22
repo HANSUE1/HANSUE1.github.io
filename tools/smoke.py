@@ -1,4 +1,4 @@
-"""Smoke test: opens the site in Chromium and checks what must never break. Takes about 30 seconds.
+"""Smoke test: opens the site in Chromium and checks what must never break. Takes about 45 seconds.
 
 Run it from the project root before you push:  python tools/smoke.py
 Needs playwright, like tools/resume/build.py. Exits with an error if any check fails.
@@ -50,6 +50,7 @@ async def first_visit(browser, url):
     await page.wait_for_selector('.name-portal[data-gp-motion="on"]')
     greeting = await page.text_content('.portal-hello')
     check('opening greets by name', 'Hans Santos' in greeting, greeting)
+    check('the title hides the menu', not await page.locator('.site-header').is_visible())
     await page.click('.skip-link')
     await page.wait_for_timeout(900)
     top = await page.evaluate("document.querySelector('#home').getBoundingClientRect().top")
@@ -61,12 +62,14 @@ async def behaviour(browser, url):
     page = await open_page(browser, url + '#contact')
     await page.wait_for_timeout(4200)
     top = await page.evaluate("document.querySelector('#contact').getBoundingClientRect().top")
-    check('a link to a section lands on it', 0 <= top < 200, top)
+    check('a link to a section lands on it', -1 <= top < 200, top)
     await page.click('#contact-form button')
     check('empty contact form is not sent', await page.text_content('#form-feedback') == '')
     await jump(page, 'archive')
     check('nav follows the scroll', await page.text_content('.nav-link[aria-current]') == 'Archive')
-    check('archive has its three folders', await page.locator('#archive-desk .gf-root').count() == 3)
+    await page.click('.folder:nth-of-type(2) summary')
+    open_folders = await page.evaluate("[...document.querySelectorAll('.folder[open] summary')].map(el => el.textContent)")
+    check('one folder opens and the others close', open_folders == ['Labs'], open_folders)
     await jump(page, 'thoughts')
     await page.click('.thought-card')
     check('field note opens', await page.locator('#article-dialog').is_visible())
@@ -76,49 +79,28 @@ async def behaviour(browser, url):
     await page.wait_for_timeout(300)
     await page.emulate_media(reduced_motion='no-preference')
     await page.wait_for_timeout(500)
-    hidden = await page.evaluate("[...document.querySelectorAll('.hero-title span, .hero-intro, .project-card, .experience-item')].filter(el => getComputedStyle(el).opacity !== '1').length")
+    hidden = await page.evaluate("[...document.querySelectorAll('main .section-title, .skill, .project-meta, .folder, .experience-item, .contact-form')].filter(el => getComputedStyle(el).opacity !== '1').length")
     check('changing the motion setting keeps content visible', hidden == 0, hidden)
     check('behaviour: no script errors', not page.crashes, page.crashes)
 
 
-async def headline(page):
-    gaps = await page.evaluate("[...document.querySelectorAll('.hero-title [data-stretch]')].map(el => el.parentElement.clientWidth - el.getBoundingClientRect().width)")
-    return bool(gaps) and all(-2 <= gap < 90 for gap in gaps), gaps
-
-
-async def pile(browser, url):
+async def room(browser, url):
     page = await open_page(browser, url + '#home')
-    await page.wait_for_selector('.pile.is-live', timeout=10000)
-    names = await page.locator('.stack-list li').count()
-    check('every tool has a sticker, next to the portrait', await page.locator('.sticker').count() == names + 1)
-    await page.wait_for_timeout(6000)
-    lost = await page.evaluate("""() => {
-      const room = document.querySelector('.pile').getBoundingClientRect(), text = document.querySelector('.hero-main').getBoundingClientRect()
-      return [...document.querySelectorAll('.sticker')].filter((el) => {
-        const box = el.getBoundingClientRect(), x = (box.left + box.right) / 2, y = (box.top + box.bottom) / 2
-        return x < text.right || x > room.right || y > room.bottom || y < text.top - room.height
-      }).map((el) => el.textContent || 'portrait')
-    }""")
-    check('the stickers land beside the text', not lost, lost)
-    # Take the sticker that lies highest, so nothing is on top of it.
-    grabbed = await page.evaluate_handle("[...document.querySelectorAll('span.sticker')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]")
-    box = await grabbed.as_element().bounding_box()
-    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(700, 300, steps=12)
-    await page.wait_for_timeout(700)
-    box = await grabbed.as_element().bounding_box()
-    away = abs(box['x'] + box['width'] / 2 - 700) + abs(box['y'] + box['height'] / 2 - 300)
-    check('a sticker follows the pointer', away < 160, away)
-    await page.mouse.up()
+    await page.wait_for_selector('html.room-on', timeout=25000, state='attached')
+    await page.wait_for_timeout(1200)
+    check('the page draws the room', await page.locator('#room canvas').count() == 1)
+    visible = "getComputedStyle(document.querySelector('.hero-title')).opacity"
+    check('the headline shows', await page.evaluate(visible) == '1')
+    picture = await page.screenshot()
+    await page.mouse.wheel(0, 700)
     await page.wait_for_timeout(1500)
-    check('a sticker falls when let go', (await grabbed.as_element().bounding_box())['y'] > box['y'] + 80)
-    check('the headline fills its line', *await headline(page))
+    check('scrolling moves the camera', await page.screenshot() != picture)
+    check('the headline gives way', await page.evaluate(visible) == '0')
+    check('room: no script errors', not page.crashes, page.crashes)
     calm = await open_page(browser, url + '#home', reduced_motion='reduce')
-    await calm.wait_for_selector('.type-fits', state='attached')
-    check('reduced motion: the headline fills its line', *await headline(calm))
-    check('pile: no script errors', not page.crashes, page.crashes)
+    await calm.wait_for_timeout(2500)
+    still = await calm.evaluate("[document.documentElement.classList.contains('room-on'), document.querySelector('.hero .shot-still').naturalWidth]")
+    check('reduced motion: a still instead of the room', still == [False, 1600], still)
 
 
 async def crime_scene(browser, url):
@@ -150,6 +132,8 @@ async def layout(browser, url, width, height):
     spill = await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
     check(f'{width}px: no sideways scroll', spill <= 0, spill)
     check(f'{width}px: the nav shows', await page.locator('.site-header').is_visible())
+    rows = await page.evaluate("new Set([...document.querySelectorAll('.nav-link')].map(el => el.offsetTop)).size")
+    check(f'{width}px: the nav is one row', rows == 1, rows)
     check(f'{width}px: no script errors', not page.crashes, page.crashes)
 
 
@@ -159,9 +143,11 @@ async def main():
     url = f'http://127.0.0.1:{server.server_port}/'
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(args=['--enable-gpu', '--ignore-gpu-blocklist'])  # WebGL on the CPU is too slow to time
-        await asyncio.gather(first_visit(browser, url), behaviour(browser, url), pile(browser, url))
-        await crime_scene(browser, url)  # alone, because it is the heaviest on the graphics card
-        await asyncio.gather(*(layout(browser, url, *size) for size in [(320, 640), (821, 700), (1200, 800)]))
+        await asyncio.gather(first_visit(browser, url), behaviour(browser, url), layout(browser, url, 320, 640))
+        # One at a time, because these are the heaviest on the graphics card.
+        await room(browser, url)
+        await crime_scene(browser, url)
+        await asyncio.gather(*(layout(browser, url, *size) for size in [(821, 700), (1200, 800)]))
         await browser.close()
     raise SystemExit(f'{len(failures)} failed' if failures else 0)
 

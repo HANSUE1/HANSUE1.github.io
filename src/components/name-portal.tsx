@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from "react"
-import AboutChapters, { CHAPTERS, PORTAL_LENGTH } from "@/components/about-chapters"
+import AboutChapters, { PORTAL_LENGTH } from "@/components/about-chapters"
 import GlyphPortal, { type GlyphPortalStyle } from "@/components/ui/glyph-portal"
 
-// The dev title: "Software developer", on two lines, cut out of a flat black sheet with grey discs sliding under it.
-// The yellow one follows the pointer. Scrolling flies the camera into one letter (hover or arrow keys choose which) until
-// the sheet fills the screen and the chapters inside appear on it (about-chapters.tsx). Styling: css/main.css (.name-portal, .portal-field).
+// The dev title: "Software developer", on two lines, cut out of the dark. The room of the Investigate chapter shows
+// through the letters, and a light in it follows the pointer. Scrolling flies the camera into one letter (hover or arrow keys choose which) until
+// the room fills the screen, it goes dark, and the chapters inside appear on it (about-chapters.tsx). Styling: css/main.css (.name-portal, .portal-field).
 export const TITLE_WORD = "Software\ndeveloper"
 
 const STYLE: GlyphPortalStyle = {
-  "--gp-paper": "transparent", // the page's own white shows around the words
-  "--gp-ink": "#121212",
-  "--gp-field": "#121212", // the same black behind the plain copy with reduced motion
-  "--gp-foreground": "#ffffff",
-  fontFamily: "var(--font-copy)",
+  "--gp-paper": "var(--ground)",
+  "--gp-ink": "var(--light)",
+  "--gp-field": "var(--ground)",
+  "--gp-foreground": "var(--light)",
+  fontFamily: "var(--font)",
 }
 
 export default function NamePortal({ fontFamily }: { fontFamily: string }) {
@@ -32,12 +32,12 @@ export default function NamePortal({ fontFamily }: { fontFamily: string }) {
     <GlyphPortal
       word={TITLE_WORD}
       fontFamily={fontFamily}
-      fontWeight={900}
+      fontWeight={700}
       scrollLength={PORTAL_LENGTH}
       enterLabel=""
       className="name-portal"
       style={STYLE}
-      background={<div className="portal-field" ref={field} data-chapter={CHAPTERS[chapter].id}><i /><i /><i /></div>}
+      background={<div className="portal-field" ref={field}><img src="images/room/title.webp" alt="" /><i /></div>}
       front={
         <>
           <p className="portal-hello">Hello, I’m <strong>Hans Santos</strong></p>

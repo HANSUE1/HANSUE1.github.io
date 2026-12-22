@@ -441,7 +441,7 @@ export function nightWindow(width: number, height: number) {
     c.fillRect(0, 0, w, h)
   })
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: street }))
-  glass.position.z = -0.05
+  glass.position.z = -0.04 // just in front of the wall, which stands at -0.05
   group.add(glass)
   const count = Math.round(height / 0.042)
   const slats = new THREE.InstancedMesh(new THREE.BoxGeometry(width - 0.02, 0.0012, 0.036), plastic(0xa9a496, 0.7), count)

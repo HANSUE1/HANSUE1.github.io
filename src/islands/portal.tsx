@@ -1,6 +1,6 @@
 // React island for the opening title: mounts NamePortal into #name-portal once the display face is ready.
 // GlyphPortal measures the letters' ink when it mounts and stays static if its font is still loading, so wait for
-// Anybody (as the component's own demo does), with a timeout so a slow font never holds the title back.
+// Bricolage Grotesque (as the component's own demo does), with a timeout so a slow font never holds the title back.
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import NamePortal, { TITLE_WORD } from "@/components/name-portal"
@@ -11,7 +11,7 @@ declare global {
   }
 }
 
-const DISPLAY = "900 100px Anybody"
+const DISPLAY = '700 100px "Bricolage Grotesque"'
 const FALLBACK = '"Arial Black", Arial, sans-serif'
 
 const host = document.getElementById("name-portal")
@@ -20,7 +20,7 @@ if (host) {
   Promise.race([document.fonts.load(DISPLAY, TITLE_WORD).then(() => undefined), timeout])
     .catch(() => undefined)
     .then(() => {
-      const face = document.fonts.check(DISPLAY, TITLE_WORD) ? `Anybody, ${FALLBACK}` : FALLBACK
+      const face = document.fonts.check(DISPLAY, TITLE_WORD) ? `"Bricolage Grotesque", ${FALLBACK}` : FALLBACK
       createRoot(host).render(
         <StrictMode>
           <NamePortal fontFamily={face} />

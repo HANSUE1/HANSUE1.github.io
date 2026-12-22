@@ -8,9 +8,8 @@ The portfolio of Hans Curt Austin C. Santos, a Computer Science student at Natio
 
 ## Highlights
 
-- **A title you fly into.** "Software developer" is cut out of a live WebGL surface. Scrolling takes the camera through a letter into four short chapters, and a skip button goes straight to the portfolio.
-- **A tech stack you can throw.** Every tool falls into the hero as a sticker with real weight. Grab one and throw it, or click it and it hops.
-- **Titles that fill the line.** Each big title stretches or squeezes its letters until it is exactly as wide as the page. The headline bulges under the pointer.
+- **One room.** The whole page happens in the 3D crime scene. It is drawn live behind the page, and scrolling walks the camera from the desk to the shelves, the workbench and the window. The pointer is a flashlight.
+- **A title you fly into.** "Software developer" is cut out of the dark, with the room behind the letters. Scrolling takes the camera through a letter into four short chapters, and a skip button goes straight to the portfolio.
 - **A 3D crime scene.** The Investigate chapter is a dark room at night, with five pieces of digital evidence. The pointer is the flashlight, and each piece you pick up recovers part of the sentence.
 - **A city built from git history.** In the Build chapter, public repositories are buildings: height is lines of code, floors are languages, and a timeline rewinds the commits.
 - **Live GitHub activity.** The contributions graph tops up GitHub's calendar with recent commits, so today's work shows up today.
@@ -21,9 +20,9 @@ The portfolio of Hans Curt Austin C. Santos, a Computer Science student at Natio
 | Part | Technology |
 | --- | --- |
 | Page | HTML, CSS and JavaScript, with no framework |
-| Interactive islands | React 19, TypeScript, Tailwind CSS 4, bundled by Vite |
-| Motion | GSAP with ScrollTrigger, and matter.js for the stickers |
-| Graphics | three.js for the crime scene, and WebGL shaders adapted from [React Bits](https://reactbits.dev) |
+| Interactive islands | React 19 and TypeScript, bundled by Vite |
+| Motion | GSAP with ScrollTrigger |
+| Graphics | three.js |
 | 3D models and textures | [Poly Haven](https://polyhaven.com) (CC0), made smaller for the web. The devices, markers and tape are built in code. |
 | Hosting | GitHub Pages |
 
@@ -56,18 +55,18 @@ index.html              content, meta tags and the icon sprite
 css/main.css            design tokens, sections, then breakpoints
 css/components/         styles for the larger components
 js/main.js              navigation, deep links, article dialog, contact form
-js/motion.js            titles that stretch to fill their line
-js/pile.js              the stickers in the hero
+js/motion.js            what moves as the page scrolls
 js/github-graph.js      contributions graph and live repository count
 js/react/               built output of src/ (do not edit)
-src/islands/            where each React component mounts on the page
-src/components/         title, chapters, city and archive
+src/islands/            the title, and the walk through the room behind the page
+src/components/         title, chapters and city
 src/components/ui/      third-party components, adapted
 src/scenes.ts           the 3D part below, a bundle of its own
-src/crime-scene/        the room in the Investigate chapter
+src/crime-scene/        the room, and who gets to draw it (room.ts)
 models/crime-scene/     3D models, textures and the baked light of the room (light.webp)
-src/data/               numbers behind the city, generated
-tools/                  smoke test, version hashes, city data, resume PDFs
+src/data/               numbers behind the city (generated), and the camera positions of the room
+images/room/            stills of the room, made by tools/room-stills.py
+tools/                  smoke test, version hashes, room stills, city data, resume PDFs
 ```
 
 ## Change the content
@@ -76,7 +75,8 @@ tools/                  smoke test, version hashes, city data, resume PDFs
 | --- | --- |
 | Text, projects, experience, field notes | `index.html` (a field note's full text is its `data-copy`) |
 | Contact email | `CONTACT_EMAIL` in `js/main.js`, and the links in `index.html` |
-| Labs and documents in the Archive | `src/components/archive-desk.tsx`. The Projects folder fills itself from the project cards. |
+| The Archive's folders | The `folder` blocks in `index.html` |
+| Where the camera stands | `src/data/room-shots.json`, then `npm run build` and `python tools/room-stills.py` |
 | Menu | The links in `index.html` |
 | A project's screenshot | `images/project-*.webp` |
 | The chapters inside the title | `src/components/about-chapters.tsx`. Its `EVIDENCE` list pairs each device with its words, in the order of `STOPS` in `src/crime-scene/scene.ts`. |
@@ -87,10 +87,11 @@ The resume and CV are public once pushed, so leave out private details such as a
 
 ## Technical notes
 
-- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px the stickers land beside the text and each project fills the screen.
-- **Look.** Black, white and light grey, with crime-tape yellow as the only colour. Each section is a flat sheet that slides over the one before, with type as large as the line allows. The font is Anybody, whose letters can be any width. The Investigate chapter keeps its own colours and fonts, set in `css/components/about-chapters.css`. The colours and fonts are the tokens at the top of `css/main.css`. The title's surface has its own colours in `src/components/name-portal.tsx`.
+- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px the words stand beside the room, and the hero is taller than the window so the camera has a way to go.
+- **Look.** The room's own dark, with paper-coloured type in one font, Bricolage Grotesque. Crime-tape yellow is only for focus and selection. The Investigate chapter keeps its own fonts, set in `css/components/about-chapters.css`. Colours and font are the tokens at the top of `css/main.css`.
+- **The room behind the page.** Sections marked `data-shot` in `index.html` are see-through and show it. There is one room on one canvas, and `src/crime-scene/room.ts` moves it between the Investigate chapter and the page. Phones, reduced motion, data saver and machines that cannot keep up get stills from `images/room/`.
 - **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash. The crime scene is the one exception: it shares no code with the islands, so `src/scenes.ts` is a second entry in `vite.config.ts`, loaded from the address in the `data-scenes` link in `index.html`.
-- **3D loading.** The browser fetches the code when idle. Models load only when a visitor gets close, and not at all with reduced motion, data saver or no WebGL. Then the crime scene's words show without the room.
+- **3D loading.** The browser fetches the code when idle. Models load only when a visitor gets close, and not at all with reduced motion, data saver or no WebGL. Then the crime scene's words show without the room, and the page shows the stills.
 - **Contact form.** There is no backend. It opens the visitor's email app with the message filled in.
 
 ## Contact

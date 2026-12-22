@@ -13,9 +13,9 @@ const { weeks, measured } = history
 const LAST = weeks.length - 1
 const STEP_MS = 420
 
-/** A language keeps its slot whatever else is on screen. This order passes the palette validator. */
+/** A language keeps its slot whatever else is on screen. The colours are the room's: paper, thermos, wood, lamp. */
 const LANGUAGES = ["JavaScript", "Python", "HTML", "TypeScript", "CSS", "Java", "C++", "SQL"]
-const COLORS = ["#ffcf0d", "#4a4a4a", "#dedede", "#8a8a8a", "#b4b4b4", "#a07d00", "#666666", "#e6d48a"]
+const COLORS = ["#cbb894", "#6f7f63", "#8a7a68", "#a85c3c", "#5e7284", "#d8a860", "#efe9df", "#8f8f8a"]
 const shown = LANGUAGES.filter((language) => projects.some((project) => project.lines[language]))
 const color = (language: string) => COLORS[LANGUAGES.indexOf(language)]
 

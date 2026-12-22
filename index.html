@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#14110e">
   <meta name="description" content="Hans Curt Austin C. Santos — Computer Science student at National University specializing in Digital Forensics. Open to internships, full-time roles and freelance work.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hans Santos — Computer Science · Digital Forensics">
@@ -20,25 +20,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Dela+Gothic+One&family=Familjen+Grotesk:wght@400..700&family=Gochi+Hand&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Dela+Gothic+One&family=Familjen+Grotesk:wght@400..700&family=Gochi+Hand&display=swap" rel="stylesheet">
   <!-- Without JS the opening title never scrolls away from under the pinned card, so go straight to the portfolio. -->
   <noscript><style>.portal-shell { display: none; }</style></noscript>
   <!-- ?v= is a hash of the file, written by `npm run stamp` (also part of `npm run build`), so browsers drop old copies. -->
-  <link rel="stylesheet" href="css/components/about-chapters.css?v=400dac5e">
-  <link rel="stylesheet" href="css/main.css?v=419aae7f">
-  <!-- React islands (src/, built by `npm run build` into js/react/): the opening title and the Archive folders. -->
-  <link rel="stylesheet" href="js/react/islands.css?v=f119ab2d">
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" integrity="sha384-HOvlOYPIs/zjoIkWUGXkVmXsjr8GuZLV+Q+rcPwmJOVZVpvTSXQChiN4t9Euv9Vc" crossorigin="anonymous" defer></script>
+  <link rel="stylesheet" href="css/components/about-chapters.css?v=6cd9e4b4">
+  <link rel="stylesheet" href="css/main.css?v=526fa51b">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" integrity="sha384-HOvlOYPIs/zjoIkWUGXkVmXsjr8GuZLV+Q+rcPwmJOVZVpvTSXQChiN4t9Euv9Vc" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" integrity="sha384-P8VzCVnT9NBUkMrpcIZrJbA7EBjJvh/fJS6PmP+4nLIM284DtsImIv8D0fFjIkeh" crossorigin="anonymous" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js" integrity="sha384-ZRKYEXtLBVeqs9z1WxyeKutCqnkqolS/r1EUWuoUpG4ZKbnRAIXnHhHdnNuiB6CL" crossorigin="anonymous" defer></script>
-  <script src="js/main.js?v=0f1a0a0d" defer></script>
+  <script src="js/main.js?v=7ebc5ccc" defer></script>
   <script src="js/github-graph.js?v=60cd6b89" defer></script>
-  <script src="js/motion.js?v=6afdd6c4" defer></script>
-  <script src="js/pile.js?v=210fa1d4" defer></script>
+  <script src="js/motion.js?v=33564948" defer></script>
   <!-- After the page's own scripts: deferred and module scripts run in document order, so the React bundle never delays them. -->
-  <script type="module" src="js/react/islands.js?v=a009f710"></script>
-  <!-- The 3D crime scene (three.js): fetched when the browser is idle, run only when it is reached. -->
-  <link rel="prefetch" as="script" crossorigin href="js/react/scenes.js?v=34540cda" data-scenes>
+  <script type="module" src="js/react/islands.js?v=73da1620"></script>
+  <!-- The 3D room (three.js): fetched when the browser is idle, run only when it is reached. -->
+  <link rel="prefetch" as="script" crossorigin href="js/react/scenes.js?v=bd3b3501" data-scenes>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -89,6 +85,9 @@
     </nav>
   </header>
 
+  <!-- The 3D room is drawn in here, behind the page. The sections marked data-shot are windows onto it (src/islands/room.ts). -->
+  <div class="room" id="room" aria-hidden="true"></div>
+
   <main id="main">
     <!-- Dev title (React, src/components/name-portal.tsx): "Software developer" cut out of a live surface;
          scrolling flies into a letter. The words below are the loading poster, replaced when the island mounts. -->
@@ -96,36 +95,27 @@
       <p class="portal-fallback" aria-hidden="true"><span>Software<br>developer</span></p>
     </div>
 
-    <section class="hero" id="home" aria-labelledby="hero-title">
+    <section class="shot hero" id="home" data-shot="hero" aria-labelledby="hero-title">
       <div class="hero-stage">
-        <h1 class="hero-title" id="hero-title"><span data-stretch="live">Build it.</span> <span data-stretch="live">Trace it.</span></h1>
+        <img class="shot-still" src="images/room/hero.webp" width="1600" height="1000" fetchpriority="high" decoding="async" alt="">
+        <h1 class="hero-title" id="hero-title">Build it.<br>Trace it.</h1>
         <div class="hero-main">
           <p class="hero-intro">I’m Hans Curt Austin C. Santos, a Computer Science student at National University specializing in Digital Forensics. I build web apps, data tools and games, from scrapers in Python to full-stack React apps on Supabase. Open to internships, full-time roles and freelance work.</p>
           <div class="hero-actions">
-          <a class="button" href="#contact">Get in touch</a>
-          <a class="button button--ghost" href="files/Hans-Santos-Resume.pdf" target="_blank" rel="noopener">View resume</a>
-        </div>
-        </div>
-        <!-- js/pile.js drops the names from the tech stack below in here as stickers to throw around, next to this photo. -->
-        <div class="pile" id="pile">
-          <img class="sticker sticker--photo" src="images/profile.webp" width="612" height="600" fetchpriority="high" draggable="false" alt="Portrait of Hans Santos">
+            <a class="button" href="#contact">Get in touch</a>
+            <a class="button button--ghost" href="files/Hans-Santos-Resume.pdf" target="_blank" rel="noopener">View resume</a>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="hero-record page-shell">
+    <div class="record page-shell">
+      <img class="record-photo" src="images/profile.webp" width="612" height="600" loading="lazy" decoding="async" alt="Portrait of Hans Santos">
+      <div class="record-text">
         <div class="hero-profile">
           <p class="hero-name">Hans Santos</p>
           <p>Computer Science · Digital Forensics</p>
           <p class="hero-status"><span>Open to work</span><span>Available</span></p>
-          <div class="hero-find"><span>Find me on</span>
-            <div class="social-links">
-              <a href="https://www.linkedin.com/in/hans-curt-austin-santos-3b1554391/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg class="icon" aria-hidden="true"><use href="#i-linkedin"/></svg></a>
-              <a href="https://www.instagram.com/hanscurtaustin/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></a>
-              <a href="https://www.facebook.com/hans.santos.e/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg class="icon" aria-hidden="true"><use href="#i-facebook"/></svg></a>
-              <a href="https://x.com/Hansue__" target="_blank" rel="noopener noreferrer" aria-label="X"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></a>
-              <a href="https://github.com/HANSUE1" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
-            </div>
-          </div>
         </div>
         <div class="stats" aria-label="Career highlights">
           <div class="stat"><strong>3rd</strong><span>Year of<br>Computer Science</span></div>
@@ -137,13 +127,20 @@
           <span class="github-graph" id="github-graph"></span>
           <noscript><img src="https://ghchart.rshah.org/HANSUE1" width="663" height="104" decoding="async" alt="GitHub contribution graph for HANSUE1"></noscript>
         </a>
+        <div class="hero-find"><span>Find me on</span>
+          <div class="social-links">
+            <a href="https://www.linkedin.com/in/hans-curt-austin-santos-3b1554391/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg class="icon" aria-hidden="true"><use href="#i-linkedin"/></svg></a>
+            <a href="https://www.instagram.com/hanscurtaustin/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></a>
+            <a href="https://www.facebook.com/hans.santos.e/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg class="icon" aria-hidden="true"><use href="#i-facebook"/></svg></a>
+            <a href="https://x.com/Hansue__" target="_blank" rel="noopener noreferrer" aria-label="X"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></a>
+            <a href="https://github.com/HANSUE1" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
+          </div>
+        </div>
       </div>
-    </section>
+    </div>
 
     <section class="page-section skills-section" id="skills" aria-labelledby="skills-title">
-      <div class="section-heading-row">
-        <h2 class="section-title" id="skills-title" data-stretch>How I Work</h2>
-      </div>
+      <h2 class="section-title" id="skills-title">How I Work</h2>
       <ul class="skill-list">
         <li class="skill">
           <h3>Technical Communication</h3>
@@ -165,9 +162,7 @@
     </section>
 
     <section class="page-section" id="projects" aria-labelledby="projects-title">
-      <div class="section-heading-row">
-        <h2 class="section-title" id="projects-title" data-stretch>Recent Projects</h2>
-      </div>
+      <h2 class="section-title" id="projects-title">Recent Projects</h2>
       <div class="project-grid">
         <a class="project-card" href="https://github.com/HANSUE1/SoftwareEng_Project" target="_blank" rel="noopener noreferrer">
           <div class="project-image"><img src="images/project-barangay.webp" width="800" height="600" loading="lazy" decoding="async" alt="e-Barangay admin dashboard listing document requests and their pickup status"></div>
@@ -184,20 +179,44 @@
       </div>
     </section>
 
-    <!-- Archive: three glass folders (React, src/components/archive-desk.tsx) holding the page's projects, coursework labs,
-         and the resume and CV. Empty without JS; the projects are on the page and the documents are linked below. -->
-    <section class="page-section archive-section" id="archive" aria-labelledby="archive-title">
-      <div class="section-heading-row">
-        <h2 class="section-title" id="archive-title" data-stretch>The Archive</h2>
+    <!-- Archive: three folders, one open at a time. -->
+    <section class="page-section shot archive-section" id="archive" data-shot="archive" aria-labelledby="archive-title">
+      <img class="shot-still" src="images/room/archive.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="">
+      <div class="shot-words">
+        <h2 class="section-title" id="archive-title">The Archive</h2>
+        <p class="archive-intro">Projects, labs, and my <a href="files/Hans-Santos-Resume.pdf" target="_blank" rel="noopener">resume</a> and <a href="files/Hans-Santos-CV.pdf" target="_blank" rel="noopener">CV</a>, filed away.</p>
+        <details class="folder" name="archive" open>
+          <summary>Projects</summary>
+          <ul>
+            <li><a href="https://github.com/HANSUE1/SoftwareEng_Project" target="_blank" rel="noopener noreferrer">e-Barangay <span>React</span></a></li>
+            <li><a href="https://github.com/HANSUE1/Web-data-extraction" target="_blank" rel="noopener noreferrer">Web Data Extraction <span>Python</span></a></li>
+            <li><a href="https://github.com/HANSUE1/HANSUE1.github.io" target="_blank" rel="noopener noreferrer">Portfolio <span>React</span></a></li>
+            <li><a href="https://github.com/HANSUE1?tab=repositories" target="_blank" rel="noopener noreferrer">All repositories on GitHub</a></li>
+          </ul>
+        </details>
+        <details class="folder" name="archive">
+          <summary>Labs</summary>
+          <ul>
+            <li><a href="https://github.com/HANSUE1/LAB-ACT-DF" target="_blank" rel="noopener noreferrer">Digital Forensics Project <span>Python</span></a></li>
+            <li><a href="https://github.com/HANSUE1/Test-Bank-system" target="_blank" rel="noopener noreferrer">Northstar ATM System <span>Java</span></a></li>
+            <li><a href="https://github.com/HANSUE1/React.js-Fundamentals" target="_blank" rel="noopener noreferrer">React Fundamentals <span>JavaScript</span></a></li>
+            <li><a href="https://github.com/HANSUE1?tab=repositories" target="_blank" rel="noopener noreferrer">All repositories on GitHub</a></li>
+          </ul>
+        </details>
+        <details class="folder" name="archive">
+          <summary>Resume &amp; CV</summary>
+          <ul>
+            <li><a href="files/Hans-Santos-Resume.pdf" target="_blank" rel="noopener noreferrer">Resume <span>PDF · 1 page</span></a></li>
+            <li><a href="files/Hans-Santos-CV.pdf" target="_blank" rel="noopener noreferrer">CV <span>PDF · 2 pages</span></a></li>
+          </ul>
+        </details>
       </div>
-      <p class="archive-intro">Projects, labs, and my <a href="files/Hans-Santos-Resume.pdf" target="_blank" rel="noopener">resume</a> and <a href="files/Hans-Santos-CV.pdf" target="_blank" rel="noopener">CV</a>, filed away.</p>
-      <div class="archive-desk" id="archive-desk"></div>
     </section>
 
-    <section class="page-section tools-section" id="tools" aria-labelledby="tools-title">
-      <div class="section-heading-row">
-        <h2 class="section-title" id="tools-title" data-stretch>Tools &amp; Tech Stack</h2>
-      </div>
+    <section class="page-section shot tools-section" id="tools" data-shot="tools" aria-labelledby="tools-title">
+      <img class="shot-still" src="images/room/tools.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="">
+      <div class="shot-words">
+      <h2 class="section-title" id="tools-title">Tools &amp; Tech Stack</h2>
       <h3 class="stack-heading">Languages &amp; frameworks</h3>
       <ul class="stack-list">
         <li>Python</li>
@@ -238,25 +257,21 @@
         <a href="https://www.deepseek.com" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg>DeepSeek</a>
         <a href="https://godotengine.org" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9.5598.683c-1.096.244-2.1812.5831-3.1983 1.0951.023.8981.081 1.7582.199 2.6323-.395.253-.81.47-1.178.766-.375.288-.7581.564-1.0971.9011-.6781-.448-1.3962-.869-2.1352-1.2411C1.3532 5.6934.608 6.6186 0 7.6546c.458.7411.936 1.4352 1.4521 2.0942h.014v6.3565c.012 0 .023 0 .035.003l3.8963.376c.204.02.364.184.378.3891l.12 1.7201 3.3994.242.234-1.587c.03-.206.207-.358.415-.358h4.1114c.208 0 .385.152.415.358l.234 1.587 3.3993-.242.12-1.72a.4196.4196 0 01.378-.3891l3.8954-.376c.012 0 .023-.003.035-.003v-.5071h.002V9.7498h.014c.516-.659.994-1.3531 1.4521-2.0942-.608-1.036-1.3541-1.9611-2.1512-2.8192-.739.372-1.4571.793-2.1352 1.2411-.339-.337-.721-.613-1.096-.901-.369-.296-.7841-.5131-1.1781-.7661.117-.8741.175-1.7342.199-2.6323-1.0171-.512-2.1012-.851-3.1983-1.095-.438.736-.838 1.533-1.1871 2.3121-.414-.069-.829-.094-1.2461-.099h-.016c-.417.005-.832.03-1.2461.099-.349-.779-.749-1.576-1.1881-2.3121l.001-.001zM6.4765 9.9889c1.2971 0 2.3492 1.0511 2.3492 2.3482s-1.052 2.3482-2.3492 2.3482c-1.296 0-2.3482-1.051-2.3482-2.3482 0-1.297 1.0511-2.3482 2.3482-2.3482zm11.049 0c1.296 0 2.3482 1.0511 2.3482 2.3482s-1.0511 2.3482-2.3482 2.3482-2.3492-1.051-2.3492-2.3482c0-1.297 1.051-2.3482 2.3492-2.3482zm-10.824.9301c-.861 0-1.559.698-1.559 1.5591s.698 1.5582 1.559 1.5582c.8611 0 1.5592-.698 1.5592-1.5582 0-.86-.697-1.559-1.5591-1.559zm10.598 0c-.8611 0-1.5582.698-1.5582 1.5591s.697 1.5582 1.5581 1.5582c.8611 0 1.5592-.698 1.5592-1.5582 0-.86-.697-1.559-1.5592-1.559zm-5.2985.453c.417 0 .757.308.757.6871v2.1622c0 .379-.339.687-.757.687s-.756-.308-.756-.687V12.059c0-.379.339-.687.756-.687zM1.4601 16.9464c.002.377.006.789.006.871 0 3.7014 4.6944 5.4795 10.5269 5.5005h.014c5.8325-.02 10.5259-1.7991 10.5259-5.5004 0-.084.005-.495.007-.871l-3.5023.338-.121 1.729a.421.421 0 01-.389.3901l-4.1814.296a.4203.4203 0 01-.415-.358l-.238-1.6141h-3.3863l-.238 1.6141a.4192.4192 0 01-.4451.357l-4.1513-.296c-.208-.015-.375-.181-.389-.389l-.12-1.7292-3.5044-.337z"/></svg>Godot</a>
       </div>
+      </div>
     </section>
 
     <section class="page-section experience-section" id="experience" aria-labelledby="experience-title">
-      <div class="section-heading-row">
-        <h2 class="section-title" id="experience-title" data-stretch>Education &amp; Experience</h2>
-      </div>
+      <h2 class="section-title" id="experience-title">Education &amp; Experience</h2>
+      <a class="experience-cert" href="images/cert-meralco-idol-2025.webp" target="_blank" rel="noopener"><img src="images/cert-meralco-idol-2025.webp" width="1024" height="757" loading="lazy" decoding="async" alt="Certificate of Participation in the 2025 Meralco IDOL Hackathon, presented to Hans Curt Austin C. Santos"><span>Certificate of participation <svg class="icon" aria-hidden="true"><use href="#i-arrow-ne"/></svg></span></a>
       <div class="experience-list">
         <div class="experience-item"><div class="experience-copy"><h3>National University</h3><p>Bachelor of Science in Computer Science, specializing in Digital Forensics. Building real projects alongside coursework, from a production-style web scraper to a full-stack barangay services app.</p><p class="experience-date">3rd Year — Present</p></div></div>
-        <div class="experience-item"><div class="experience-copy"><h3>Meralco IDOL Hackathon</h3><p>Competed in the 2025 Meralco IDOL Hackathon, building and pitching a tech solution to a real challenge from the country’s largest power distributor, all against a hackathon deadline.</p><p class="experience-date">Nov 13–14, 2025 · Participant</p>
-          <a class="experience-cert" href="images/cert-meralco-idol-2025.webp" target="_blank" rel="noopener"><img src="images/cert-meralco-idol-2025.webp" width="1024" height="757" loading="lazy" decoding="async" alt="Certificate of Participation in the 2025 Meralco IDOL Hackathon, presented to Hans Curt Austin C. Santos"><span>Certificate of participation <svg class="icon" aria-hidden="true"><use href="#i-arrow-ne"/></svg></span></a>
-        </div></div>
+        <div class="experience-item"><div class="experience-copy"><h3>Meralco IDOL Hackathon</h3><p>Competed in the 2025 Meralco IDOL Hackathon, building and pitching a tech solution to a real challenge from the country’s largest power distributor, all against a hackathon deadline.</p><p class="experience-date">Nov 13–14, 2025 · Participant</p></div></div>
         <div class="experience-item"><div class="experience-copy"><h3>Alorica · T-Mobile Account</h3><p>Senior Agent on the T-Mobile (US) account. Resolved customer account and service concerns over the phone, documented every case clearly, worked to quality and handle-time standards, and mentored junior agents.</p><p class="experience-date">Sep 2023 — Dec 2024 · Alorica Centris</p></div></div>
       </div>
     </section>
 
     <section class="page-section thoughts-section" id="thoughts" aria-labelledby="thoughts-title">
-      <div class="section-heading-row">
-        <h2 class="section-title" id="thoughts-title" data-stretch>Field Notes</h2>
-      </div>
+      <h2 class="section-title" id="thoughts-title">Field Notes</h2>
       <div class="thought-grid">
         <button class="thought-card" type="button" data-href="https://github.com/HANSUE1/LAB-ACT-DF" data-copy="My digital forensics final project starts from one question: which login events are unusual enough to require forensic review? I generate 160 simulated login events from a fixed seed, so the same evidence gives the same results every time, and I include missing and malformed values on purpose. A preprocessing script then cleans them down to 159 usable events and adds the features an investigator reaches for first: the hour, the day of the week, weekends, unusual hours and failed logins.">
           <span class="thought-content"><strong>Investigating Suspicious Logins</strong><span>A digital forensics project built around one question: which login events are unusual enough to need a forensic review?</span><span class="thought-meta"><span>Sep 11, 2026</span><i></i><span>1 min read</span></span></span><span class="thought-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-ne"/></svg></span>
@@ -270,10 +285,10 @@
       </div>
     </section>
 
-    <section class="page-section contact-section" id="contact" aria-labelledby="contact-title">
-      <div class="section-heading-row">
-        <h2 class="section-title" id="contact-title" data-stretch>Let’s work together</h2>
-      </div>
+    <section class="page-section shot contact-section" id="contact" data-shot="contact" aria-labelledby="contact-title">
+      <img class="shot-still" src="images/room/contact.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="">
+      <div class="shot-words">
+      <h2 class="section-title" id="contact-title">Let’s work together</h2>
       <p class="contact-direct">Prefer email? <a href="mailto:hans.rjj12@gmail.com">hans.rjj12@gmail.com</a></p>
       <form class="contact-form" id="contact-form">
         <div class="form-row">
@@ -285,6 +300,7 @@
         <button class="button button--submit" type="submit">Send message <span aria-hidden="true"><svg class="icon"><use href="#i-arrow-ne"/></svg></span></button>
         <p class="form-feedback" id="form-feedback" role="status" aria-live="polite"></p>
       </form>
+      </div>
     </section>
   </main>
 
@@ -293,8 +309,6 @@
     <p>Hans Curt Austin C. Santos — Computer Science · Digital Forensics</p>
     <a class="footer-top" href="#home" aria-label="Back to top"><svg class="icon"><use href="#i-arrow-up"/></svg></a>
   </footer>
-
-  <button class="back-to-top" type="button" aria-label="Back to top"><svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
 
   <dialog class="article-dialog" id="article-dialog" aria-labelledby="dialog-title">
     <button class="dialog-close" type="button" aria-label="Close article"><svg class="icon"><use href="#i-close"/></svg></button>

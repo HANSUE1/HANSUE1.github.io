@@ -1,6 +1,6 @@
-// The Investigate chapter's 3D scene: a room at night where somebody's devices are being seized. You hold the flashlight.
-// Part of js/react/scenes.js (src/scenes.ts), loaded only when the title has been entered, so the page never waits
-// for three.js. about-chapters.tsx owns the words and the buttons; this file owns the room.
+// The 3D room: a place at night where somebody's devices are being seized. You hold the flashlight. The Investigate
+// chapter looks for evidence in it (about-chapters.tsx), and the page below walks the camera through it (islands/room.ts).
+// Part of js/react/scenes.js (src/scenes.ts), loaded through room.ts once it is needed, so the page never waits for three.js.
 // Models and textures: Poly Haven (CC0), shrunk into models/crime-scene/. The rest is built in props.ts.
 import * as THREE from "three"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
@@ -15,6 +15,8 @@ const SHELVES = [0.117, 0.562, 1.0076, 1.453, 1.8743]
 const WALL = -1.53
 
 type Vec = [number, number, number]
+/** Where the camera stands and what it looks at. `light` is the exposure. */
+export type Pose = { eye: Vec; look: Vec; light?: number }
 /** Where each piece of evidence is, in the order of EVIDENCE in about-chapters.tsx, and where the camera goes to read it. */
 const STOPS: { at: Vec; marker: Vec; turn: number; eye: Vec }[] = [
   { at: [-0.36, 0.98, -0.9], marker: [-0.65, DESK_TOP, -0.62], turn: 0.25, eye: [-0.27, 1.2, 0.06] }, // laptop
@@ -29,6 +31,10 @@ export type CrimeScene = {
   run: (on: boolean) => void
   /** Moves the camera to a piece of evidence, or back out to the room. */
   focus: (index: number | null) => void
+  /** Walks the camera to a pose, or hands it back to the Investigate chapter with null. */
+  tour: (pose: Pose | null) => void
+  /** The buttons that ride on the evidence, in the order of STOPS. */
+  spots: (elements: HTMLElement[]) => void
   /** Pointer position on the canvas, 0 to 1 from the top left; null lets the flashlight wander. */
   aim: (at: { x: number; y: number } | null) => void
   /** Marks a piece as examined: its marker stops calling for attention. */
@@ -39,7 +45,7 @@ export type CrimeScene = {
 const damp = (from: number, to: number, speed: number, dt: number) => from + (to - from) * (1 - Math.exp(-speed * dt))
 
 /** Resolves once everything is loaded, compiled and drawn once. Rejects when WebGL or a file is missing. */
-export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTMLElement[], onLost: () => void): Promise<CrimeScene> {
+export async function createCrimeScene(canvas: HTMLCanvasElement, onLost: () => void): Promise<CrimeScene> {
   const small = Math.min(innerWidth, innerHeight) < 600
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" })
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.5))
@@ -281,6 +287,8 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
   const aim = { x: 0.5, y: 0.5 }
   let wanted: { x: number; y: number } | null = null
   let focused: number | null = null
+  let touring: Pose | null = null
+  let hotspots: HTMLElement[] = []
   let width = 0, height = 0, raf = 0, last = 0, time = 0, tick = 0, running = false, gone = false
 
   const resize = () => {
@@ -290,7 +298,18 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     width = clientWidth
     height = clientHeight
     renderer.setSize(width, height, false)
+    lens()
+  }
+
+  const lens = () => {
+    if (!width) return
     view.aspect = width / height
+    if (touring) {
+      // A narrower window keeps the width of the picture and shows more ceiling and floor.
+      view.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.344 * Math.max(1, 1.6 / view.aspect)))
+      view.updateProjectionMatrix()
+      return
+    }
     // A tall screen sees a narrow slice of the room, so step back and look a little lower to keep all five pieces in it.
     const tall = THREE.MathUtils.clamp((1.35 - view.aspect) / 0.9, 0, 1)
     // On a short, wide one the dock would cover the evidence on the floor, so look down until that clears it.
@@ -303,6 +322,14 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
   }
 
   const pose = () => {
+    if (touring) {
+      goalEye.set(...touring.eye)
+      goalLook.set(...touring.look)
+      goalEye.x += (aim.x - 0.5) * 0.09
+      goalEye.y -= (aim.y - 0.5) * 0.05
+      renderer.toneMappingExposure = touring.light ?? 1.9
+      return
+    }
     const stop = focused === null ? null : STOPS[focused]
     goalEye.copy(home.eye)
     goalLook.copy(home.look)
@@ -323,7 +350,9 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
 
   const update = (dt: number) => {
     time += dt
-    const target = { x: 0.5 + 0.3 * Math.sin(time * 0.42), y: 0.58 + 0.17 * Math.sin(time * 0.67 + 1), ...wanted }
+    const target = touring
+      ? { x: 0.56 + 0.12 * Math.sin(time * 0.42), y: 0.42 + 0.06 * Math.sin(time * 0.67 + 1), ...wanted }
+      : { x: 0.5 + 0.3 * Math.sin(time * 0.42), y: 0.58 + 0.17 * Math.sin(time * 0.67 + 1), ...wanted }
     if (focused !== null) {
       // Up close the light stays on the evidence and only leans towards the pointer.
       const [x, y] = view.aspect > 1 ? [0.62, 0.55] : [0.5, 0.4]
@@ -333,7 +362,7 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     aim.x = damp(aim.x, target.x, wanted ? 9 : 2, dt)
     aim.y = damp(aim.y, target.y, wanted ? 9 : 2, dt)
     pose()
-    const pace = focused === null ? 2.6 : 3.2
+    const pace = touring ? 6 : focused === null ? 2.6 : 3.2
     for (const axis of ["x", "y", "z"] as const) {
       eye[axis] = damp(eye[axis], goalEye[axis], pace, dt)
       look[axis] = damp(look[axis], goalLook[axis], pace, dt)
@@ -351,7 +380,7 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     beam.target.updateMatrixWorld()
     const near = THREE.MathUtils.clamp(eye.distanceTo(look) / 3.4, 0.12, 1)
     beam.intensity = 78 * near ** 1.75
-    beam.angle = 0.28 + (1 - near) * 0.22
+    beam.angle = (touring ? 0.4 : 0.28) + (1 - near) * 0.22
     ray.copy(beam.target.position).sub(beam.position).normalize()
     for (const trace of traces) {
       const off = probe.copy(trace.position).sub(beam.position).normalize().angleTo(ray)
@@ -381,6 +410,7 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     markers.forEach(({ material }, i) => { material.emissiveIntensity = visited[i] ? 0.03 : 0.1 + 0.07 * Math.sin(time * 2.6 - i * 0.9) })
     if (time * 5 > tick) hex.draw(++tick)
 
+    if (touring) return
     // The buttons ride on the evidence: each one frames its marker and its object together, never under 48px.
     hotspots.forEach((spot, i) => {
       const { at, marker } = STOPS[i]
@@ -410,11 +440,16 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
   const lost = (event: Event) => { event.preventDefault(); gone = true; onLost() }
   canvas.addEventListener("webglcontextlost", lost)
 
+  /** Puts the camera where it should be at once, for when nobody saw it get there. */
+  const snap = () => {
+    pose()
+    eye.copy(goalEye)
+    look.copy(goalLook)
+  }
+
   // First picture before anyone sees it, so the chapter never opens on a half-drawn room.
   resize()
-  pose()
-  eye.copy(goalEye)
-  look.copy(goalLook)
+  snap()
   update(0)
   for (const light of [bulb, street]) light.shadow.needsUpdate = true
   await renderer.compileAsync(scene, view)
@@ -422,11 +457,20 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
 
   return {
     run(on) {
+      if (on && !running) snap()
       running = on
       last = 0
       if (on && !raf) raf = requestAnimationFrame(frame)
     },
     focus(index) { focused = index },
+    tour(pose) {
+      const changed = !touring !== !pose
+      touring = pose
+      if (!changed) return
+      lens()
+      snap()
+    },
+    spots(elements) { hotspots = elements },
     aim(at) { wanted = at },
     found(index, on) { visited[index] = on },
     dispose() {

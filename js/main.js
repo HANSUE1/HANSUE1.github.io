@@ -6,7 +6,7 @@
   const CONTACT_EMAIL = 'hans.rjj12@gmail.com';
 
   // Stages: opening title (#name-portal, the GlyphPortal) → portfolio. While the title still covers most of the
-  // screen, html.title-stage hides the portfolio's chrome (the nav, back-to-top).
+  // screen, html.title-stage hides the portfolio's chrome (the nav).
   const initTitleStage = () => {
     const title = document.querySelector('#name-portal');
     if (!title) return;
@@ -52,16 +52,6 @@
     follow.observe(document.querySelector('main'));
     setTimeout(stop, 4000);
     ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((type) => window.addEventListener(type, stop, { once: true, passive: true }));
-  };
-
-  const initBackToTop = () => {
-    const button = document.querySelector('.back-to-top');
-    if (!button) return;
-    const update = () => button.classList.toggle('is-visible', window.scrollY > 500);
-    window.addEventListener('scroll', update, { passive: true });
-    update();
-    // The portfolio's top: the page's real top is the opening title, several screens further up.
-    button.addEventListener('click', () => document.querySelector('#home').scrollIntoView({ behavior: 'smooth' }));
   };
 
   // Article dialog: title and meta come from the card itself; only the full copy lives in data-copy.
@@ -129,7 +119,6 @@
   initDeepLink();
   initTitleStage();
   initNavHighlight();
-  initBackToTop();
   initArticleDialog();
   initContactForm();
 })();

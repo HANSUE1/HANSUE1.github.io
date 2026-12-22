@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from "react"
 import AboutChapters, { CHAPTERS, PORTAL_LENGTH } from "@/components/about-chapters"
 import GlyphPortal, { type GlyphPortalStyle } from "@/components/ui/glyph-portal"
 
-// The dev title: "Software developer", on two lines, cut out of a flat blue sheet with coloured discs sliding under it.
+// The dev title: "Software developer", on two lines, cut out of a flat black sheet with grey discs sliding under it.
 // The yellow one follows the pointer. Scrolling flies the camera into one letter (hover or arrow keys choose which) until
 // the sheet fills the screen and the chapters inside appear on it (about-chapters.tsx). Styling: css/main.css (.name-portal, .portal-field).
 export const TITLE_WORD = "Software\ndeveloper"
 
 const STYLE: GlyphPortalStyle = {
-  "--gp-paper": "transparent", // the page's own pink shows around the words
+  "--gp-paper": "transparent", // the page's own white shows around the words
   "--gp-ink": "#121212",
-  "--gp-field": "#1f3bff", // the same blue behind the plain copy with reduced motion
+  "--gp-field": "#121212", // the same black behind the plain copy with reduced motion
   "--gp-foreground": "#ffffff",
   fontFamily: "var(--font-copy)",
 }

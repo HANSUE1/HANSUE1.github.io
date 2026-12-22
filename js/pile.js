@@ -7,7 +7,7 @@
   const { Engine, Bodies, Body, Composite, Constraint, Sleeping } = Matter;
   const STEP = 1000 / 60;
   const WALL = 400; // thick, so a hard throw cannot get through
-  const COLOURS = [['#121212', '#fff'], ['#1f3bff', '#fff'], ['#ff4b1f', '#121212'], ['#fff', '#121212'], ['#0a7f4f', '#fff'], ['#ff9ad5', '#121212']];
+  const COLOURS = [['#121212', '#fff'], ['#fff', '#121212'], ['#3d3d3d', '#fff'], ['#fff', '#121212'], ['#121212', '#fff'], ['#ffcf0d', '#121212']];
 
   const photo = host.querySelector('.sticker--photo');
   const stickers = [photo, ...[...document.querySelectorAll('.stack-list li')].map((item, i) => {

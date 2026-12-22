@@ -15,7 +15,7 @@ const STEP_MS = 420
 
 /** A language keeps its slot whatever else is on screen. This order passes the palette validator. */
 const LANGUAGES = ["JavaScript", "Python", "HTML", "TypeScript", "CSS", "Java", "C++", "SQL"]
-const COLORS = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]
+const COLORS = ["#ffcf0d", "#4a4a4a", "#dedede", "#8a8a8a", "#b4b4b4", "#a07d00", "#666666", "#e6d48a"]
 const shown = LANGUAGES.filter((language) => projects.some((project) => project.lines[language]))
 const color = (language: string) => COLORS[LANGUAGES.indexOf(language)]
 

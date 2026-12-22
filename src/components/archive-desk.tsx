@@ -2,10 +2,10 @@ import * as React from "react"
 import GlassFolder, { type ArtRecipe, type FolderFile } from "@/components/ui/glass-folder-cards"
 import { cn } from "@/lib/utils"
 
-// The page's own blue, orange and green.
-const BLUE: ArtRecipe = { style: "streak", colors: ["#1f3bff", "#1a2fd6", "#4a63ff", "#1f3bff", "#0f1d8f", "#8fa0ff"], scale: 0.7, warp: 1.6, angle: 0.35, gloss: 0.1, veins: 0 }
-const ORANGE: ArtRecipe = { style: "streak", colors: ["#ff4b1f", "#ff6a3d", "#e23a10", "#ff4b1f", "#b32a08", "#ffb08f"], scale: 0.7, warp: 1.4, angle: -0.62, gloss: 0.1, veins: 0 }
-const GREEN: ArtRecipe = { style: "streak", colors: ["#0a7f4f", "#0e9a61", "#076340", "#0a7f4f", "#054a30", "#7fd9b0"], scale: 0.7, warp: 1.5, angle: 0.1, gloss: 0.1, veins: 0 }
+// The page's own black, grey and yellow.
+const BLACK: ArtRecipe = { style: "streak", colors: ["#1c1c1c", "#121212", "#333333", "#1c1c1c", "#000000", "#6b6b6b"], scale: 0.7, warp: 1.6, angle: 0.35, gloss: 0.1, veins: 0 }
+const GREY: ArtRecipe = { style: "streak", colors: ["#9a9a9a", "#b4b4b4", "#808080", "#9a9a9a", "#5e5e5e", "#e0e0e0"], scale: 0.7, warp: 1.4, angle: -0.62, gloss: 0.1, veins: 0 }
+const YELLOW: ArtRecipe = { style: "streak", colors: ["#ffcf0d", "#ffd83d", "#f0bf00", "#ffcf0d", "#c99c00", "#ffeb99"], scale: 0.7, warp: 1.5, angle: 0.1, gloss: 0.1, veins: 0 }
 
 // The Projects folder holds what index.html already shows, read from its cards once at mount, so every project is
 // written in one place only.
@@ -20,9 +20,9 @@ function readProjects(): FolderFile[] {
 
 // Public work that has no card on the page: coursework and practice.
 const LABS = [
-  { name: "Digital Forensics Project", meta: "Python", art: "dusk", url: "https://github.com/HANSUE1/LAB-ACT-DF" },
-  { name: "Northstar ATM System", meta: "Java", art: "ember", url: "https://github.com/HANSUE1/Test-Bank-system" },
-  { name: "React Fundamentals", meta: "JavaScript", art: "verdant", url: "https://github.com/HANSUE1/React.js-Fundamentals" },
+  { name: "Digital Forensics Project", meta: "Python", art: BLACK, url: "https://github.com/HANSUE1/LAB-ACT-DF" },
+  { name: "Northstar ATM System", meta: "Java", art: GREY, url: "https://github.com/HANSUE1/Test-Bank-system" },
+  { name: "React Fundamentals", meta: "JavaScript", art: YELLOW, url: "https://github.com/HANSUE1/React.js-Fundamentals" },
 ] as const
 const labFiles: FolderFile[] = LABS.map(({ name, meta, art }) => ({ name, meta, art }))
 
@@ -65,7 +65,7 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       <GlassFolder
         label="Projects"
         tone="light"
-        art={BLUE}
+        art={BLACK}
         seed={7}
         action="more"
         width={width}
@@ -75,7 +75,7 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       <GlassFolder
         label="Labs"
         tone="light"
-        art={ORANGE}
+        art={GREY}
         seed={11}
         action="more"
         width={width}
@@ -87,7 +87,7 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       <GlassFolder
         label="Resume & CV"
         tone="light"
-        art={GREEN}
+        art={YELLOW}
         seed={3}
         action="more"
         width={width}

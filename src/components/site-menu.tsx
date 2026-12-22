@@ -26,8 +26,8 @@ const ITEMS: BranchedMenuItem[] = [
     label: "The work",
     children: [
       { value: "projects", label: "Projects", icon: Folder01Icon },
-      { value: "archive", label: "The Archive", icon: Archive02Icon },
-      { value: "tools", label: "Tools & Stack", icon: Wrench01Icon },
+      { value: "archive", label: "Archive", icon: Archive02Icon },
+      { value: "tools", label: "Tools", icon: Wrench01Icon },
     ],
   },
   {
@@ -35,7 +35,7 @@ const ITEMS: BranchedMenuItem[] = [
     children: [
       { value: "experience", label: "Experience", icon: Briefcase01Icon },
       { value: "thoughts", label: "Field Notes", icon: PencilEdit01Icon },
-      { value: "contact", label: "Let's Talk", icon: Mail01Icon },
+      { value: "contact", label: "Contact", icon: Mail01Icon },
     ],
   },
 ]
@@ -46,21 +46,16 @@ const goTo = (id: string) => {
   history.pushState(null, "", `#${id}`)
 }
 
-export default function SiteMenu() {
-  const [section, setSection] = useState("home")
+// The page's own nav already tracks the section on screen (initNavHighlight in js/main.js), so follow it.
+const currentSection = () => document.querySelector<HTMLAnchorElement>(".nav-link[aria-current]")?.hash.slice(1) ?? "home"
 
-  // The same band as the top nav's highlight (initNavHighlight in js/main.js).
+export default function SiteMenu() {
+  const [section, setSection] = useState(currentSection)
+
   useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) if (entry.isIntersecting) setSection(entry.target.id)
-    }, { rootMargin: "-25% 0px -65% 0px" })
-    for (const { children } of ITEMS) {
-      for (const { value } of children ?? []) {
-        const target = document.getElementById(value)
-        if (target) observer.observe(target)
-      }
-    }
-    return () => observer.disconnect()
+    const follow = (event: Event) => setSection((event as CustomEvent<string>).detail)
+    document.addEventListener("section:change", follow)
+    return () => document.removeEventListener("section:change", follow)
   }, [])
 
   return (

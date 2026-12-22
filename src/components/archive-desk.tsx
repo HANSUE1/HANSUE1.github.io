@@ -2,10 +2,10 @@ import * as React from "react"
 import GlassFolder, { type ArtRecipe, type FolderFile } from "@/components/ui/glass-folder-cards"
 import { cn } from "@/lib/utils"
 
-// Lamplight, in three moods: embers, brushed brass and red lacquer.
-const EMBERS: ArtRecipe = { style: "marble", colors: ["#0d0805", "#2a150a", "#6b3214", "#160c07", "#b8431f", "#ff8a3c", "#ffd3a1"], scale: 0.62, warp: 3.2, angle: -0.5, gloss: 0.55, veins: 0.6 }
-const BRASS: ArtRecipe = { style: "streak", colors: ["#f6e3c8", "#d9a468", "#7a4a20", "#2a180b", "#b87a3c", "#ffe9cc"], scale: 0.7, warp: 1.6, angle: 0.35, gloss: 0.25, veins: 0 }
-const LACQUER: ArtRecipe = { style: "streak", colors: ["#f8e9d8", "#e58b62", "#b5321c", "#2c0d08", "#5a1a10", "#f2b48c"], scale: 0.7, warp: 1.4, angle: -0.62, gloss: 0.18, veins: 0 }
+// The page's own blue, orange and green.
+const BLUE: ArtRecipe = { style: "streak", colors: ["#1f3bff", "#1a2fd6", "#4a63ff", "#1f3bff", "#0f1d8f", "#8fa0ff"], scale: 0.7, warp: 1.6, angle: 0.35, gloss: 0.1, veins: 0 }
+const ORANGE: ArtRecipe = { style: "streak", colors: ["#ff4b1f", "#ff6a3d", "#e23a10", "#ff4b1f", "#b32a08", "#ffb08f"], scale: 0.7, warp: 1.4, angle: -0.62, gloss: 0.1, veins: 0 }
+const GREEN: ArtRecipe = { style: "streak", colors: ["#0a7f4f", "#0e9a61", "#076340", "#0a7f4f", "#054a30", "#7fd9b0"], scale: 0.7, warp: 1.5, angle: 0.1, gloss: 0.1, veins: 0 }
 
 // The Projects folder holds what index.html already shows, read from its cards once at mount, so every project is
 // written in one place only.
@@ -13,7 +13,7 @@ function readProjects(): FolderFile[] {
   return Array.from(document.querySelectorAll<HTMLAnchorElement>(".project-card")).map((card) => ({
     name: card.querySelector("h3")?.textContent ?? "Project",
     meta: card.querySelector(".project-tags li")?.textContent ?? undefined,
-    image: card.querySelector<HTMLElement>(".project-image")?.dataset.screen,
+    image: card.querySelector<HTMLImageElement>(".project-image img")?.src,
     href: card.href,
   }))
 }
@@ -47,7 +47,7 @@ function useFolderWidth(ref: React.RefObject<HTMLDivElement | null>) {
       const room = entry.contentRect.width
       const perRow = room >= 740 ? 3 : room >= 460 ? 2 : 1
       const each = (room - GAP * (perRow - 1)) / perRow
-      setWidth(Math.min(340, Math.floor(each / 10) * 10))
+      setWidth(Math.min(430, Math.floor(each / 10) * 10))
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -64,8 +64,8 @@ export default function ArchiveDesk({ className }: { className?: string }) {
     <div ref={ref} className={cn("tw:flex tw:flex-wrap tw:items-end tw:gap-x-8 tw:gap-y-6", className)}>
       <GlassFolder
         label="Projects"
-        tone="dark"
-        art={EMBERS}
+        tone="light"
+        art={BLUE}
         seed={7}
         action="more"
         width={width}
@@ -74,8 +74,8 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       />
       <GlassFolder
         label="Labs"
-        tone="dark"
-        art={BRASS}
+        tone="light"
+        art={ORANGE}
         seed={11}
         action="more"
         width={width}
@@ -86,8 +86,8 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       />
       <GlassFolder
         label="Resume & CV"
-        tone="dark"
-        art={LACQUER}
+        tone="light"
+        art={GREEN}
         seed={3}
         action="more"
         width={width}

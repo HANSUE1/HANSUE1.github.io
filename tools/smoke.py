@@ -67,9 +67,6 @@ async def behaviour(browser, url):
     await jump(page, 'archive')
     check('nav follows the scroll', await page.text_content('.nav-link[aria-current]') == 'Archive')
     check('archive has its three folders', await page.locator('#archive-desk .gf-root').count() == 3)
-    await jump(page, 'projects')
-    await page.wait_for_selector('.project-image.is-live', timeout=20000)
-    check('a project runs on the live 3D laptop', True)
     await jump(page, 'thoughts')
     await page.click('.thought-card')
     check('field note opens', await page.locator('#article-dialog').is_visible())
@@ -82,6 +79,46 @@ async def behaviour(browser, url):
     hidden = await page.evaluate("[...document.querySelectorAll('.hero-title span, .hero-intro, .project-card, .experience-item')].filter(el => getComputedStyle(el).opacity !== '1').length")
     check('changing the motion setting keeps content visible', hidden == 0, hidden)
     check('behaviour: no script errors', not page.crashes, page.crashes)
+
+
+async def headline(page):
+    gaps = await page.evaluate("[...document.querySelectorAll('.hero-title [data-stretch]')].map(el => el.parentElement.clientWidth - el.getBoundingClientRect().width)")
+    return bool(gaps) and all(-2 <= gap < 90 for gap in gaps), gaps
+
+
+async def pile(browser, url):
+    page = await open_page(browser, url + '#home')
+    await page.wait_for_selector('.pile.is-live', timeout=10000)
+    names = await page.locator('.stack-list li').count()
+    check('every tool has a sticker, next to the portrait', await page.locator('.sticker').count() == names + 1)
+    await page.wait_for_timeout(6000)
+    lost = await page.evaluate("""() => {
+      const room = document.querySelector('.pile').getBoundingClientRect(), text = document.querySelector('.hero-main').getBoundingClientRect()
+      return [...document.querySelectorAll('.sticker')].filter((el) => {
+        const box = el.getBoundingClientRect(), x = (box.left + box.right) / 2, y = (box.top + box.bottom) / 2
+        return x < text.right || x > room.right || y > room.bottom || y < text.top - room.height
+      }).map((el) => el.textContent || 'portrait')
+    }""")
+    check('the stickers land beside the text', not lost, lost)
+    # Take the sticker that lies highest, so nothing is on top of it.
+    grabbed = await page.evaluate_handle("[...document.querySelectorAll('span.sticker')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]")
+    box = await grabbed.as_element().bounding_box()
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(700, 300, steps=12)
+    await page.wait_for_timeout(700)
+    box = await grabbed.as_element().bounding_box()
+    away = abs(box['x'] + box['width'] / 2 - 700) + abs(box['y'] + box['height'] / 2 - 300)
+    check('a sticker follows the pointer', away < 160, away)
+    await page.mouse.up()
+    await page.wait_for_timeout(1500)
+    check('a sticker falls when let go', (await grabbed.as_element().bounding_box())['y'] > box['y'] + 80)
+    check('the headline fills its line', *await headline(page))
+    calm = await open_page(browser, url + '#home', reduced_motion='reduce')
+    await calm.wait_for_selector('.type-fits', state='attached')
+    check('reduced motion: the headline fills its line', *await headline(calm))
+    check('pile: no script errors', not page.crashes, page.crashes)
 
 
 async def crime_scene(browser, url):
@@ -122,7 +159,7 @@ async def main():
     url = f'http://127.0.0.1:{server.server_port}/'
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(args=['--enable-gpu', '--ignore-gpu-blocklist'])  # WebGL on the CPU is too slow to time
-        await asyncio.gather(first_visit(browser, url), behaviour(browser, url))
+        await asyncio.gather(first_visit(browser, url), behaviour(browser, url), pile(browser, url))
         await crime_scene(browser, url)  # alone, because it is the heaviest on the graphics card
         await asyncio.gather(*(layout(browser, url, *size) for size in [(320, 640), (821, 700), (1200, 800)]))
         await browser.close()

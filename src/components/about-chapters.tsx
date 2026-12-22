@@ -6,7 +6,7 @@ import type { CrimeScene } from "@/crime-scene/scene"
 // pointer. About is a magnifying lens, Investigate is a 3D crime scene with a flashlight (src/crime-scene), Build spins a city made of the real repos, Collaborate
 // brings a second cursor. The dock at the bottom centre switches chapters with a fade; scrolling walks through them too,
 // so nobody misses the copy. With reduced motion or without WebGL the plain copy below shows instead.
-// Styling: css/components/about-chapters.css. The surface's look per chapter: LOOKS in name-portal.tsx.
+// Styling: css/components/about-chapters.css. The sheet's colour per chapter: .portal-field in css/main.css.
 
 export const CHAPTERS = [
   { id: "about", label: "About" },
@@ -40,8 +40,6 @@ type PanelProps = {
   running: boolean
   /** The chapters are on screen, so what they need next can load. */
   near: boolean
-  /** The panel hides the title's surface completely while true. */
-  onCover: (covered: boolean) => void
 }
 
 function hasWebGL() {
@@ -151,7 +149,7 @@ function useCrimeScene(near: boolean) {
   return { canvas, spots, scene, state }
 }
 
-function InvestigatePanel({ running, near, onCover }: PanelProps) {
+function InvestigatePanel({ running, near }: PanelProps) {
   const { canvas, spots, scene, state } = useCrimeScene(near)
   const [found, setFound] = useState<number[]>([])
   const [open, setOpen] = useState<number | null>(null)
@@ -164,7 +162,6 @@ function InvestigatePanel({ running, near, onCover }: PanelProps) {
   }, [scene, running])
   useEffect(() => scene?.focus(open), [scene, open])
   useEffect(() => EVIDENCE.forEach((_, i) => scene?.found(i, found.includes(i))), [scene, found])
-  useEffect(() => onCover(running && state === "ready"), [onCover, running, state])
 
   // Nothing stays hidden: left alone, or without the room, the bars lift by themselves one after another.
   useEffect(() => {
@@ -360,9 +357,9 @@ function Dock({ chapter, onSelect }: { chapter: number; onSelect: (next: number,
   )
 }
 
-type ChaptersProps = { chapter: number; onChapter: (next: number) => void; onCover: (covered: boolean) => void }
+type ChaptersProps = { chapter: number; onChapter: (next: number) => void }
 
-export default function AboutChapters({ chapter, onChapter, onCover }: ChaptersProps) {
+export default function AboutChapters({ chapter, onChapter }: ChaptersProps) {
   const root = useRef<HTMLDivElement>(null)
   const current = useRef(chapter)
   current.current = chapter
@@ -443,7 +440,7 @@ export default function AboutChapters({ chapter, onChapter, onCover }: ChaptersP
             className={`about-panel about-panel--${id}`} key={id} id={`about-panel-${id}`} role="tabpanel"
             aria-labelledby={`about-tab-${id}`} data-active={active} inert={!active}
           >
-            <Panel running={active && onScreen} near={onScreen} onCover={onCover} />
+            <Panel running={active && onScreen} near={onScreen} />
           </section>
         )
       })}

@@ -3,23 +3,25 @@
 // for three.js. about-chapters.tsx owns the words and the buttons; this file owns the room.
 // Models and textures: Poly Haven (CC0), shrunk into models/crime-scene/. The rest is built in props.ts.
 import * as THREE from "three"
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
-import { baggedPhone, barrierTape, cable, evidenceLabel, evidenceMarker, hardDrive, hexScreen, latentTrace, nightWindow, openTower, router, usbStick } from "./props"
+import { baggedPhone, barrierTape, beamPattern, cable, contactShadow, evidenceLabel, evidenceMarker, hardDrive, hexScreen, latentTrace, nightWindow, openTower, paper, powerStrip, router, usbStick } from "./props"
 
 const FILES = "models/crime-scene/"
-const DESK_TOP = 0.787
-const SHELF = 1.137
+// Measured on the models: the desk's top, the chair's seat and the five boards of the shelves.
+const DESK_TOP = 0.7875
+const SEAT = 0.502
+const SHELVES = [0.117, 0.562, 1.0076, 1.453, 1.8743]
+const WALL = -1.53
 
 type Vec = [number, number, number]
 /** Where each piece of evidence is, in the order of EVIDENCE in about-chapters.tsx, and where the camera goes to read it. */
 const STOPS: { at: Vec; marker: Vec; turn: number; eye: Vec }[] = [
-  { at: [-0.36, 1.0, -0.86], marker: [-0.63, DESK_TOP, -0.52], turn: 0.25, eye: [-0.27, 1.2, 0.1] }, // laptop
-  { at: [0.36, 0.8, -0.56], marker: [0.2, DESK_TOP, -0.38], turn: -0.1, eye: [0.4, 1.28, -0.08] }, // hard drive
+  { at: [-0.36, 0.98, -0.9], marker: [-0.65, DESK_TOP, -0.62], turn: 0.25, eye: [-0.27, 1.2, 0.06] }, // laptop
+  { at: [0.36, 0.8, -0.7], marker: [0.17, DESK_TOP, -0.56], turn: -0.1, eye: [0.4, 1.28, -0.22] }, // hard drive
   { at: [-0.72, 0.02, 0.3], marker: [-0.92, 0, 0.36], turn: 0.3, eye: [-0.62, 0.62, 0.82] }, // phone
   { at: [0.34, 0.02, 0.26], marker: [0.18, 0, 0.24], turn: -0.1, eye: [0.37, 0.36, 0.62] }, // usb stick
-  { at: [1.72, 1.2, -1.0], marker: [1.46, SHELF, -0.92], turn: -0.3, eye: [1.45, 1.4, -0.18] }, // router
+  { at: [1.73, 1.07, -1.2], marker: [1.49, SHELVES[2], -1.14], turn: -0.2, eye: [1.5, 1.3, -0.42] }, // router
 ]
 
 export type CrimeScene = {
@@ -41,18 +43,12 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
   const small = Math.min(innerWidth, innerHeight) < 600
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" })
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.5))
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMapping = THREE.AgXToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x070a14)
-  scene.fog = new THREE.Fog(0x070a14, 4.5, 9)
-  const studio = new THREE.PMREMGenerator(renderer)
-  const environment = studio.fromScene(new RoomEnvironment(), 0.04)
-  studio.dispose()
-  scene.environment = environment.texture
-  scene.environmentIntensity = 0.075
+  scene.background = new THREE.Color(0x050506)
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const textures = new THREE.TextureLoader()
@@ -66,27 +62,55 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
   }
   const model = async (name: string) => {
     const { scene: object } = await loader.loadAsync(`${FILES}${name}.glb`)
-    object.traverse((child) => { child.castShadow = child.receiveShadow = true })
+    object.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return
+      child.castShadow = child.receiveShadow = true
+      const material = child.material as THREE.MeshPhysicalMaterial
+      if (!material.transmission) return
+      // Real refraction would draw the whole room a second time for the sake of a clock and a lens. Thin glass looks the same here.
+      child.castShadow = false
+      child.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, transparent: true, opacity: 0.08, depthWrite: false })
+    })
     return object
   }
-  const names = ["desk", "laptop", "lamp", "box", "camera", "board", "shelves", "stool", "clipboard"] as const
-  let models: THREE.Group[], floorMap: THREE.Texture, floorBumps: THREE.Texture, wallMap: THREE.Texture, wallBumps: THREE.Texture
+  const names = ["desk", "laptop", "lamp", "box", "camera", "board", "shelves", "chair", "clipboard", "books", "clock", "crate", "meter", "plant", "radio", "screwdrivers", "thermos"] as const
+  let models: THREE.Group[], floorMap: THREE.Texture, floorBumps: THREE.Texture, floorGloss: THREE.Texture, wallMap: THREE.Texture, wallBumps: THREE.Texture, bounce: THREE.Texture
   try {
-    [models, floorMap, floorBumps, wallMap, wallBumps] = await Promise.all([
-      Promise.all(names.map(model)), surface("floor", [3.4, 2.6], true), surface("floor-n", [3.4, 2.6]), surface("wall", [3, 1.4], true), surface("wall-n", [3, 1.4]),
+    [models, floorMap, floorBumps, floorGloss, wallMap, wallBumps, bounce] = await Promise.all([
+      Promise.all(names.map(model)), surface("floor", [4, 3.1], true), surface("floor-n", [4, 3.1]), surface("floor-r", [4, 3.1]), surface("wall", [6, 2.3], true), surface("wall-n", [6, 2.3]), surface("light", [1, 1], true),
     ])
   } catch (error) {
     renderer.dispose()
     throw error
   }
-  const [desk, laptop, lamp, box, camera35, board, shelves, stool, clipboard] = models
-  const place = (object: THREE.Object3D, [x, y, z]: Vec, turn = 0, scale = 1) => {
+  const [desk, laptop, lamp, box, camera35, board, shelves, chair, clipboard, books, clock, crate, meter, plant, radio, screwdrivers, thermos] = models
+  const put = (object: THREE.Object3D, [x, y, z]: Vec, turn = 0, scale = 1) => {
     object.position.set(x, y, z)
     object.rotation.y = turn
     object.scale.setScalar(scale)
     scene.add(object)
     return object
   }
+  /** Stands something on the surface at height `y`: its lowest point touches, and the light dies underneath it. */
+  const rest = (object: THREE.Object3D, [x, y, z]: Vec, turn = 0, scale = 1, shade = 0.7) => {
+    put(object, [0, 0, 0], 0, scale).updateMatrixWorld(true)
+    const bounds = new THREE.Box3().setFromObject(object, true)
+    const size = bounds.getSize(new THREE.Vector3())
+    const middle = bounds.getCenter(new THREE.Vector3())
+    put(object, [x, y - bounds.min.y, z], turn, scale)
+    if (!shade) return
+    const patch = contactShadow(size.x, size.z, shade)
+    patch.position.set(middle.x, y + 0.0015, middle.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn)
+    patch.position.x += x
+    patch.position.z += z
+    patch.rotation.z = turn
+    scene.add(patch)
+  }
+
+  // The room lights itself: light.webp is the lit room seen all the way round from its middle, baked once because doing
+  // it here took ten seconds. It gives soft light and reflections; a small change to the room does not need a new one.
+  bounce.mapping = THREE.EquirectangularReflectionMapping
+  scene.environment = bounce
 
   // The room
   const plane = (width: number, height: number, material: THREE.Material, at: Vec, rotation: Vec) => {
@@ -95,49 +119,83 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     mesh.rotation.set(...rotation)
     mesh.receiveShadow = true
     scene.add(mesh)
+    return mesh
   }
-  const plaster = new THREE.MeshStandardMaterial({ map: wallMap, normalMap: wallBumps, color: 0x8d9ac4, roughness: 0.92 })
-  plane(9, 7, new THREE.MeshStandardMaterial({ map: floorMap, normalMap: floorBumps, color: 0xb4b9cc, roughness: 0.42 }), [0, 0, 1.2], [-Math.PI / 2, 0, 0])
-  plane(9, 3.4, plaster, [0, 1.7, -1.45], [0, 0, 0])
+  const plaster = new THREE.MeshStandardMaterial({ map: wallMap, normalMap: wallBumps, color: 0xb3ab99, roughness: 0.95 })
+  plane(9, 7, new THREE.MeshStandardMaterial({ map: floorMap, normalMap: floorBumps, roughnessMap: floorGloss, color: 0xf2e6d8 }), [0, 0, 1.2], [-Math.PI / 2, 0, 0])
+  plane(9, 3.4, plaster, [0, 1.7, WALL], [0, 0, 0])
   plane(7, 3.4, plaster, [-2.75, 1.7, 1.6], [0, Math.PI / 2, 0])
   plane(7, 3.4, plaster, [2.75, 1.7, 1.6], [0, -Math.PI / 2, 0])
-  const skirting = new THREE.Mesh(new THREE.BoxGeometry(9, 0.1, 0.02), new THREE.MeshStandardMaterial({ color: 0x20263a, roughness: 0.7 }))
-  skirting.position.set(0, 0.05, -1.44)
+  const skirting = new THREE.Mesh(new THREE.BoxGeometry(9, 0.11, 0.018), new THREE.MeshStandardMaterial({ color: 0x6f685b, roughness: 0.7 }))
+  skirting.position.set(0, 0.055, WALL + 0.009)
+  skirting.castShadow = skirting.receiveShadow = true
   scene.add(skirting)
+  const corner = contactShadow(9, 0.12, 0.75)
+  corner.position.set(0, 0.002, WALL + 0.02)
+  scene.add(corner)
   const blinds = nightWindow(1.25, 1.0)
-  place(blinds.group, [0.42, 1.88, -1.4])
+  put(blinds.group, [0.38, 1.9, WALL + 0.05])
+  // The wall keeps the street light out everywhere but the window.
+  const opaque = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+  for (const [w, h, x, y] of [[4, 5, -2.27, 2.5], [4, 5, 3.03, 2.5], [1.4, 1.4, 0.38, 0.68], [1.4, 2.6, 0.38, 3.72]]) {
+    const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), opaque)
+    block.position.set(x, y, WALL - 0.03)
+    block.castShadow = true
+    scene.add(block)
+  }
+  put(clock, [1.24, 2.02, WALL], 0, 0.85)
 
-  // The furniture and the police kit
-  place(desk, [0, 0, -0.8])
-  place(laptop, [-0.36, DESK_TOP, -0.86], 0.14, 0.62)
-  place(lamp, [0.9, DESK_TOP, -1.12], 2.2, 0.9)
-  place(camera35, [-0.86, DESK_TOP, -0.62], 0.5, 1.15)
-  place(shelves, [1.86, 0, -1.12], 0, 0.088)
-  place(stool, [1.12, 0, 0.02], 0.4)
-  place(clipboard, [1.12, 0.462, 0.02], -0.5)
-  place(box, [-1.72, 0, 0.3], 0.35, 1.2)
+  // Somebody's desk, as they left it
+  rest(desk, [0, 0, -0.8], 0, 1, 0.6)
+  rest(laptop, [-0.36, DESK_TOP, -0.9], 0.14, 0.62)
+  put(lamp, [0.982, DESK_TOP, -0.98], Math.PI / 2, 0.9) // clamped to the edge, so it hangs a little below the top
+  rest(camera35, [-0.78, DESK_TOP, -1.0], 0.5)
+  rest(thermos, [0.06, DESK_TOP, -1.08], 2.4, 0.86)
+  rest(meter, [0.66, DESK_TOP, -1.08], -0.35, 0.72)
+  rest(screwdrivers, [0.76, DESK_TOP, -0.66], 1.15, 0.8, 0.5)
+  for (const [seed, x, z, turn] of [[3, -0.02, -0.72, 0.12], [8, 0.0, -0.7, -0.16]]) rest(paper(seed), [x, DESK_TOP + (seed === 8 ? 0.0012 : 0.0006), z], turn, 0.9, 0.25)
+  rest(plant, [0.8, 1.4, WALL + 0.14], 0.6, 0.72)
+  rest(chair, [1.16, 0, 0.12], 2.55, 0.94, 0.45)
+  rest(clipboard, [1.15, SEAT * 0.94 + 0.002, 0.1], 2.2, 1, 0.5)
+  rest(paper(5), [0.78, 0.002, 0.62], 0.8, 1, 0.3)
+
+  // The shelves, and what has piled up on them
+  const shelf = (object: THREE.Object3D, board: number, x: number, z = -1.28, turn = 0, scale = 1) => rest(object, [x, SHELVES[board], z], turn, scale)
+  rest(shelves, [1.86, 0, -1.28], 0, 0.088, 0.6)
+  shelf(crate, 0, 1.75, -1.27, Math.PI / 2 + 0.06, 0.95)
+  shelf(radio, 1, 1.84, -1.3, 0.05, 0.84)
+  shelf(books, 3, 1.44, -1.26, 0, 0.98)
+  shelf(books.clone(), 0, 1.98, -1.22, 0.02, 0.62)
+  shelf(box.clone(), 3, 2.18, -1.27, 0.2, 0.62)
+  shelf(box.clone(), 4, 1.72, -1.28, -0.3, 0.86)
+
+  // What the police have started on
+  rest(box, [-1.72, 0, 0.3], 0.35, 1.2)
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.125), new THREE.MeshStandardMaterial({ map: evidenceLabel(), roughness: 0.8 }))
   label.position.set(0, 0.17, 0.236)
   box.add(label)
-
   const tower = openTower()
-  place(tower.group, [-1.52, 0, -0.62], -1.15)
   board.scale.setScalar(0.86)
   board.rotation.y = Math.PI / 2
   tower.tray.add(board)
-
+  rest(tower.group, [-1.5, 0, -0.66], -1.15)
   const drive = hardDrive()
-  place(drive.group, [0.33, DESK_TOP, -0.56], 0.08)
+  rest(drive.group, [0.33, DESK_TOP, -0.7], 0.08, 1, 0) // two pieces, each with its own shadow
   const phone = baggedPhone()
-  place(phone.group, [-0.71, 0, 0.3], 0.3, 1.25)
+  rest(phone.group, [-0.71, 0, 0.3], 0.3, 1.25, 0.25)
   const stick = usbStick()
-  place(stick.group, [0.34, 0, 0.26], 0.7, 1.5)
+  rest(stick.group, [0.34, 0, 0.26], 0.7, 1.5)
   const net = router()
-  place(net.group, [1.74, SHELF, -1.02], -0.12)
-  scene.add(cable([[0.53, 0.804, -0.6], [0.47, 0.792, -0.76], [0.16, 0.792, -0.93], [-0.05, 0.792, -0.86], [-0.17, 0.806, -0.87]]))
-  scene.add(cable([[1.7, 1.16, -1.12], [1.5, 0.9, -1.3], [1.2, 0.3, -1.36], [0.9, 0.03, -1.3], [0.3, 0.02, -1.36]]))
-  scene.add(barrierTape(new THREE.Vector3(-2.7, 0.86, 1.3), new THREE.Vector3(2.7, 1.0, 1.05), 0.13))
-  scene.add(barrierTape(new THREE.Vector3(1.05, 2.66, -1.38), new THREE.Vector3(2.7, 1.72, -0.9), 0.05))
+  rest(net.group, [1.74, SHELVES[2], -1.2], -0.12)
+
+  // Cables lie on what is under them and end in something
+  rest(powerStrip(), [-0.1, 0, -1.2], 0.1)
+  const onDesk = DESK_TOP + 0.004
+  scene.add(cable([[0.55, 0.803, -0.73], [0.5, onDesk, -0.9], [0.3, onDesk, -0.94], [0.12, onDesk, -0.9], [-0.05, onDesk, -0.97], [-0.17, 0.8, -0.93]]))
+  scene.add(cable([[-0.42, 0.799, -1.04], [-0.43, onDesk, -1.12], [-0.45, onDesk, -1.262], [-0.45, 0.74, -1.3], [-0.42, 0.3, -1.33], [-0.34, 0.01, -1.3], [-0.22, 0.03, -1.24], [-0.216, 0.066, -1.2]]))
+  scene.add(cable([[1.79, 1.026, -1.29], [1.8, 1.018, -1.4], [1.8, 1.0, -1.5], [1.72, 0.6, -1.51], [1.5, 0.12, -1.49], [1.2, 0.005, -1.44], [0.7, 0.005, -1.4], [0.35, 0.005, -1.34], [0.02, 0.04, -1.24], [-0.02, 0.066, -1.2]]))
+  scene.add(cable([[-1.62, 0.09, -0.92], [-1.68, 0.02, -1.1], [-1.5, 0.005, -1.34], [-1.1, 0.005, -1.42], [-0.6, 0.005, -1.4], [-0.3, 0.02, -1.24]], 0x101216, 0.0045))
+  scene.add(barrierTape(new THREE.Vector3(-2.74, 0.96, 1.35), new THREE.Vector3(2.74, 0.9, 1.05), 0.17))
 
   // The laptop's screen is a flat panel without texture coordinates of its own: lay them across it from its own box.
   const hex = hexScreen()
@@ -158,13 +216,13 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
 
   const markers = STOPS.map(({ marker, turn }, i) => {
     const tent = evidenceMarker(i + 1)
-    place(tent.group, marker, turn, i === 3 ? 0.8 : 1)
+    rest(tent.group, marker, turn, i === 3 ? 0.8 : 1, 0.6)
     return tent
   })
 
   // Prints and footprints that only answer to the flashlight
   const traces = ([
-    ["finger", 0.09, [-0.12, DESK_TOP + 0.002, -0.4], 0.3], ["finger", 0.09, [0.02, DESK_TOP + 0.002, -0.42], -0.2], ["finger", 0.08, [0.72, DESK_TOP + 0.002, -0.46], 0.5],
+    ["finger", 0.09, [-0.12, DESK_TOP + 0.002, -0.46], 0.3], ["finger", 0.09, [0.02, DESK_TOP + 0.002, -0.48], -0.2], ["finger", 0.08, [0.72, DESK_TOP + 0.002, -0.48], 0.5],
     ["shoe", 0.12, [1.75, 0.004, 0.75], 0.9], ["shoe", 0.12, [1.38, 0.004, 0.78], 1.05], ["shoe", 0.12, [0.95, 0.004, 0.45], 1.2], ["shoe", 0.12, [-0.12, 0.004, 0.42], 1.0], ["shoe", 0.12, [-0.45, 0.004, 0.14], 1.15],
   ] as ["finger" | "shoe", number, Vec, number][]).map(([kind, size, at, turn]) => {
     const trace = latentTrace(kind, size)
@@ -174,8 +232,8 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     return trace
   })
 
-  // Light: moonlight, the desk lamp, a police car outside, the laptop's glow, and the flashlight you hold
-  scene.add(new THREE.HemisphereLight(0x5a6fd0, 0x0c0d18, 0.5))
+  // Light: the desk lamp, the street, a police car outside, the laptop's glow, and the flashlight you hold
+  scene.add(new THREE.HemisphereLight(0x9aa3b4, 0x3a2f26, 0.5))
   const spot = (color: number, power: number, at: Vec, target: Vec, angle: number, softness: number, reach: number) => {
     const light = new THREE.SpotLight(color, power, reach, angle, softness, 1.6)
     light.position.set(...at)
@@ -186,17 +244,29 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     scene.add(light, light.target)
     return light
   }
-  const bulb = spot(0xffb45e, 4, [0.66, 1.38, -0.95], [0.5, 0.7, -0.78], 1.0, 0.7, 3)
-  bulb.shadow.mapSize.setScalar(512)
-  const patrol = spot(0xff3040, 26, [1.0, 2.3, -4.2], [-0.5, 0.2, 0.9], 0.42, 0.5, 11)
-  patrol.shadow.mapSize.setScalar(small ? 512 : 1024)
-  const glow = new THREE.PointLight(0x8fd8ff, 0.35, 1.6, 1.8)
-  glow.position.set(-0.32, 1.05, -0.55)
-  scene.add(glow)
-  const beam = spot(0xfff1d6, 34, [0, 1.4, 2.6], [0, 0.6, -0.6], 0.2, 0.55, 9)
+  const bulb = spot(0xffb978, 4.4, [0.75, 1.27, -0.98], [0.62, 0.7, -0.9], 1.05, 0.55, 3.4)
+  bulb.shadow.mapSize.setScalar(1024)
+  const street = spot(0xffcf9e, 80, [1.2, 4.18, -3.98], [0.38, 1.9, -1.48], 0.3, 0.3, 12)
+  street.shadow.mapSize.setScalar(small ? 1024 : 2048)
+  street.shadow.radius = 2
+  const patrol = new THREE.PointLight(0xff3040, 0.5, 3.4, 1.7)
+  patrol.position.set(0.2, 1.9, WALL + 0.35)
+  const glow = new THREE.PointLight(0xcfe2ff, 0.22, 1.5, 1.8)
+  glow.position.set(-0.32, 1.03, -0.62)
+  scene.add(patrol, glow)
+  const beam = spot(0xfff0d8, 78, [0, 1.4, 2.6], [0, 0.6, -0.6], 0.2, 0.5, 9)
+  beam.map = beamPattern()
   beam.shadow.mapSize.setScalar(small ? 512 : 1024)
+  beam.shadow.radius = 2.5
   // Nothing these two shine on ever moves, so their shadows are drawn once.
-  for (const light of [bulb, patrol]) light.shadow.autoUpdate = false
+  for (const light of [bulb, street]) light.shadow.autoUpdate = false
+
+  // Dust in the air, seen only where the flashlight crosses it
+  const motes = small ? 90 : 220
+  const air = new THREE.BufferGeometry()
+  air.setAttribute("position", new THREE.BufferAttribute(Float32Array.from({ length: motes * 3 }, (_, i) => [Math.random() * 4 - 2, Math.random() * 2, Math.random() * 3 - 1][i % 3]), 3))
+  air.setAttribute("color", new THREE.BufferAttribute(new Float32Array(motes * 3), 3))
+  scene.add(new THREE.Points(air, new THREE.PointsMaterial({ map: beam.map, size: 0.009, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })))
 
   const view = new THREE.PerspectiveCamera(38, 1, 0.05, 20)
   const home = { eye: new THREE.Vector3(), look: new THREE.Vector3() }
@@ -228,7 +298,7 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     view.fov = 40 + tall * 20 + short * 7
     home.eye.set(0.05, 1.72 + tall * 0.4, 3.3 + tall * 1.4)
     home.look.set(-0.02 + tall * 0.2, 0.72 - tall * 0.34 - short * 0.42, -0.5)
-    renderer.toneMappingExposure = 1.15 + tall * 0.45
+    renderer.toneMappingExposure = 1.5 + tall * 0.5
     view.updateProjectionMatrix()
   }
 
@@ -280,24 +350,35 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
     beam.target.position.copy(eye).addScaledVector(ray, eye.distanceTo(look))
     beam.target.updateMatrixWorld()
     const near = THREE.MathUtils.clamp(eye.distanceTo(look) / 3.4, 0.12, 1)
-    beam.intensity = 34 * near ** 1.75
-    beam.angle = 0.2 + (1 - near) * 0.22
+    beam.intensity = 78 * near ** 1.75
+    beam.angle = 0.28 + (1 - near) * 0.22
     ray.copy(beam.target.position).sub(beam.position).normalize()
     for (const trace of traces) {
       const off = probe.copy(trace.position).sub(beam.position).normalize().angleTo(ray)
-      trace.material.opacity = 0.6 * THREE.MathUtils.smoothstep(beam.angle - off, 0, beam.angle * 0.6)
+      trace.material.opacity = 0.34 * THREE.MathUtils.smoothstep(beam.angle - off, 0, beam.angle * 0.6)
     }
+
+    const drift = air.attributes.position as THREE.BufferAttribute
+    const lit = air.attributes.color as THREE.BufferAttribute
+    for (let i = 0; i < motes; i++) {
+      drift.setXYZ(i, drift.getX(i) + Math.sin(time * 0.3 + i) * 0.03 * dt, (drift.getY(i) + 0.012 * dt * (1 + (i % 3))) % 2, drift.getZ(i))
+      probe.fromBufferAttribute(drift, i).sub(beam.position)
+      const reach = probe.length()
+      const level = 0.55 * THREE.MathUtils.smoothstep(beam.angle * 0.8 - probe.normalize().angleTo(ray), 0, beam.angle * 0.6) / Math.max(1, reach * reach * 0.5)
+      lit.setXYZ(i, level, level * 0.94, level * 0.85)
+    }
+    drift.needsUpdate = lit.needsUpdate = true
 
     // One slow swing from red to blue every two and a half seconds: police light, but nowhere near a strobe.
     const swing = 0.5 + 0.5 * Math.sin(time * 2.5)
     patrol.color.lerpColors(PATROL[0], PATROL[1], swing)
-    patrol.intensity = 16 + 16 * Math.abs(Math.cos(time * 2.5))
-    blinds.glass.color.lerpColors(PATROL[0], PATROL[1], swing).lerp(new THREE.Color(0xffffff), 0.55)
+    patrol.intensity = 0.03 + 0.06 * Math.abs(Math.cos(time * 2.5))
+    blinds.glass.color.lerpColors(PATROL[0], PATROL[1], swing).lerp(new THREE.Color(0xffffff), 0.86)
     for (const fan of tower.fans) fan.rotation.z -= dt * 5
     net.lights.forEach((light, i) => { light.visible = i === 0 || Math.sin(time * (3 + i * 1.7) + i * 2) > -0.3 })
     drive.lights[1].visible = Math.sin(time * 7) > 0
     stick.lights[0].visible = Math.sin(time * 4) > 0
-    markers.forEach(({ material }, i) => { material.emissiveIntensity = visited[i] ? 0.1 : 0.34 + 0.2 * Math.sin(time * 2.6 - i * 0.9) })
+    markers.forEach(({ material }, i) => { material.emissiveIntensity = visited[i] ? 0.03 : 0.1 + 0.07 * Math.sin(time * 2.6 - i * 0.9) })
     if (time * 5 > tick) hex.draw(++tick)
 
     // The buttons ride on the evidence: each one frames its marker and its object together, never under 48px.
@@ -335,7 +416,7 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
   eye.copy(goalEye)
   look.copy(goalLook)
   update(0)
-  for (const light of [bulb, patrol]) light.shadow.needsUpdate = true
+  for (const light of [bulb, street]) light.shadow.needsUpdate = true
   await renderer.compileAsync(scene, view)
   renderer.render(scene, view)
 
@@ -360,7 +441,7 @@ export async function createCrimeScene(canvas: HTMLCanvasElement, hotspots: HTML
           material.dispose()
         }
       })
-      environment.dispose()
+      bounce.dispose()
       renderer.dispose()
     },
   }

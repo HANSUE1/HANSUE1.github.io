@@ -6,17 +6,14 @@
   const CONTACT_EMAIL = 'hans.rjj12@gmail.com';
 
   // Stages: opening title (#name-portal, the GlyphPortal) → portfolio. While the title still covers most of the
-  // screen, html.title-stage hides the portfolio's chrome (the nav, back-to-top); as it scrolls off, the class
-  // drops and 'title:leave' lets the hero play its entrance.
+  // screen, html.title-stage hides the portfolio's chrome (the nav, back-to-top).
   const initTitleStage = () => {
     const title = document.querySelector('#name-portal');
     if (!title) return;
     const root = document.documentElement;
     const update = () => {
       const onStage = title.getBoundingClientRect().bottom > window.innerHeight * 0.5;
-      if (root.classList.contains('title-stage') === onStage) return;
       root.classList.toggle('title-stage', onStage);
-      if (!onStage) document.dispatchEvent(new Event('title:leave'));
     };
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
@@ -129,17 +126,10 @@
     });
   };
 
-  // Tools: glass icons play their own entrance when scrolled into view, so GSAP leaves them alone.
-  const initToolIcons = () => {
-    const root = document.querySelector('#tool-icons');
-    if (root && window.GlassIcons) GlassIcons(root, { size: 64, gap: 34, columns: 8, labels: 'always', theme: 'dark' });
-  };
-
   initDeepLink();
   initTitleStage();
   initNavHighlight();
   initBackToTop();
   initArticleDialog();
   initContactForm();
-  initToolIcons();
 })();

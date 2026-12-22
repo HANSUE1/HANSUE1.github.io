@@ -30,8 +30,9 @@ const documentFiles: FolderFile[] = DOCUMENTS.map(({ name, meta }) => ({ name, m
 const openInTab = (url: string) => window.open(url, "_blank", "noopener")
 const allRepositories = [{ label: "All repositories on GitHub", onSelect: () => openInTab("https://github.com/HANSUE1?tab=repositories") }]
 
-// Two folders a row where they fit at a readable size, otherwise one; never wider than the component's drawn
+// All three folders in a row where they fit at a readable size, then two, then one; never wider than the component's drawn
 // 340px. Rounded to 10px so a window resize does not repaint the art for every pixel.
+const GAP = 32 // tw:gap-x-8 below
 function useFolderWidth(ref: React.RefObject<HTMLDivElement | null>) {
   const [width, setWidth] = React.useState(300)
   React.useLayoutEffect(() => {
@@ -39,7 +40,8 @@ function useFolderWidth(ref: React.RefObject<HTMLDivElement | null>) {
     if (!el) return
     const observer = new ResizeObserver(([entry]) => {
       const room = entry.contentRect.width
-      const each = room >= 600 ? (room - 40) / 2 : room
+      const perRow = room >= 740 ? 3 : room >= 460 ? 2 : 1
+      const each = (room - GAP * (perRow - 1)) / perRow
       setWidth(Math.min(340, Math.floor(each / 10) * 10))
     })
     observer.observe(el)
@@ -54,10 +56,9 @@ export default function ArchiveDesk({ className }: { className?: string }) {
   const [projects] = React.useState(readProjects)
 
   return (
-    <div ref={ref} className={cn("tw:flex tw:flex-wrap tw:items-end tw:gap-x-10 tw:gap-y-6", className)}>
+    <div ref={ref} className={cn("tw:flex tw:flex-wrap tw:items-end tw:gap-x-8 tw:gap-y-6", className)}>
       <GlassFolder
         label="Projects"
-        tone="dark"
         art="ember"
         seed={7}
         action="more"
@@ -67,8 +68,7 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       />
       <GlassFolder
         label="Labs"
-        tone="dark"
-        art="verdant"
+        art="glacier"
         seed={11}
         action="more"
         width={width}

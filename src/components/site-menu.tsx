@@ -65,9 +65,9 @@ export default function SiteMenu() {
       activeValue={section}
       onSelect={goTo}
       ariaLabel="Page sections"
-      color="#f8f7f7"
-      accentColor="#ff6d37"
-      lineColor="#393637"
+      color="#15181b"
+      accentColor="#c4122f"
+      lineColor="#b4bcc1"
       width={176}
       rowHeight={34}
       indent={38}

@@ -5,9 +5,9 @@
 (() => {
   const CONTACT_EMAIL = 'hans.rjj12@gmail.com';
 
-  // Stages: landing page (splash) → dev title (#name-portal, the GlyphPortal) → portfolio. While the title
-  // still covers most of the screen, html.title-stage hides the portfolio's chrome (nav, pinned profile card,
-  // back-to-top); as it scrolls off, the class drops and 'title:leave' lets the card play its entrance.
+  // Stages: opening title (#name-portal, the GlyphPortal) → portfolio. While the title still covers most of the
+  // screen, html.title-stage hides the portfolio's chrome (both menus, back-to-top); as it scrolls off, the class
+  // drops and 'title:leave' lets the hero play its entrance.
   const initTitleStage = () => {
     const title = document.querySelector('#name-portal');
     if (!title) return;
@@ -65,7 +65,7 @@
     const update = () => button.classList.toggle('is-visible', window.scrollY > 500);
     window.addEventListener('scroll', update, { passive: true });
     update();
-    // The portfolio's top: the page's real top is the opening title, five screens further up.
+    // The portfolio's top: the page's real top is the opening title, several screens further up.
     button.addEventListener('click', () => document.querySelector('#home').scrollIntoView({ behavior: 'smooth' }));
   };
 
@@ -134,7 +134,7 @@
   // Tools: glass icons play their own entrance when scrolled into view, so GSAP leaves them alone.
   const initToolIcons = () => {
     const root = document.querySelector('#tool-icons');
-    if (root && window.GlassIcons) GlassIcons(root, { size: 72, gap: 48, columns: 4, labels: 'always' });
+    if (root && window.GlassIcons) GlassIcons(root, { size: 64, gap: 34, columns: 8, labels: 'always', theme: 'light' });
   };
 
   initDeepLink();

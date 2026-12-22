@@ -50,12 +50,10 @@ Commit `js/react/` and `index.html` with your changes. GitHub Pages serves them 
 ```
 index.html              content, meta tags and the icon sprite
 css/main.css            design tokens, sections, then breakpoints
-css/splash.css          the opening splash
 css/components/         styles for the larger components
 js/main.js              navigation, deep links, article dialog, contact form
-js/motion.js            hero entrance, scroll reveals, profile card
+js/motion.js            hero entrance, section rules, profile card
 js/github-graph.js      contributions graph and live repository count
-js/splash.js            splash timing
 js/components/          WebGL components in plain JavaScript
 js/react/               built output of src/ (do not edit)
 src/islands/            where each React component mounts on the page
@@ -81,8 +79,8 @@ The resume and CV are public once pushed, so leave out private details such as a
 
 ## Technical notes
 
-- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px the profile card is pinned beside the content. From 1200px a side menu replaces the top bar.
-- **Splash.** It shows once per browser tab and never on a link to a section. Open a new tab to see it again.
+- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px each section's title sits in a narrow column beside its content. From 1200px a side menu replaces the top bar.
+- **Look.** The page is laid out like a forensic report: ink on cool grey paper, ruled lines, square corners and one red. The colours and fonts are the tokens at the top of `css/main.css`. The title's surface has its own colours in `src/components/name-portal.tsx`, the side menu in `src/components/site-menu.tsx`.
 - **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash.
 - **Contact form.** There is no backend. It opens the visitor's email app with the message filled in.
 

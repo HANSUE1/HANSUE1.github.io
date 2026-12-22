@@ -15,9 +15,9 @@ export const CHAPTERS = [
 ] as const
 
 /** Must match scrollLength on the GlyphPortal. */
-export const PORTAL_LENGTH = 1.8
+export const PORTAL_LENGTH = 1.3
 /** Scroll per chapter, in screen heights. The spacer after .name-portal in about-chapters.css makes room for them. */
-const CHAPTER_STEP = 0.75
+const CHAPTER_STEP = 0.5
 
 const STATEMENT = "Computer Science at National University, specializing in Digital Forensics."
 const INVESTIGATE = "Digital forensics, and Python tools that pull data out of the web responsibly."

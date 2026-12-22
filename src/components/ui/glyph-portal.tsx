@@ -279,6 +279,7 @@ export default function GlyphPortal({
           height: `${Math.max(44, letter.height * startScale)}px`,
         });
       }
+      section.style.setProperty("--gp-word-left", `${(W - bounds.width * startScale) / 2}px`);
       section.style.setProperty("--gp-word-top", `${H * .46 - bounds.height * startScale / 2}px`);
       section.style.setProperty("--gp-word-bottom", `${H * .46 + bounds.height * startScale / 2}px`);
       section.dataset.gpReady = "true";

@@ -263,7 +263,8 @@ const Iridescence = ({
       phase: 0,
       mouse: [0.5, 0.5],
       presence: 0,
-      color: [1, 1, 1],
+      color: [1, 1, 1], // eases toward tint, like the look
+      tint: [1, 1, 1],
       colorKey: '',
       cols: 0,
       rows: 0,
@@ -284,7 +285,7 @@ const Iridescence = ({
       if (s.colorKey === state.colorKey) return;
       state.colorKey = s.colorKey;
       if (Array.isArray(s.color)) {
-        state.color = [0, 1, 2].map(i => clamp(Number(s.color[i] ?? 1), 0, 1));
+        state.tint = [0, 1, 2].map(i => clamp(Number(s.color[i] ?? 1), 0, 1));
         return;
       }
       if (!probeCtx) return;
@@ -293,8 +294,11 @@ const Iridescence = ({
       probeCtx.fillStyle = String(s.color);
       probeCtx.fillRect(0, 0, 1, 1);
       const [r, g, b] = probeCtx.getImageData(0, 0, 1, 1).data;
-      state.color = [r / 255, g / 255, b / 255];
+      state.tint = [r / 255, g / 255, b / 255];
     };
+
+    resolveColor(settingsRef.current);
+    state.color = [...state.tint];
 
     const layoutField = () => {
       const cols = FIELD_COLUMNS;
@@ -364,7 +368,6 @@ const Iridescence = ({
     const render = () => {
       const s = settingsRef.current;
       const look = state.look;
-      resolveColor(s);
       layoutField();
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.activeTexture(gl.TEXTURE0);
@@ -418,6 +421,12 @@ const Iridescence = ({
         state.look[key] += gap * glide;
         gliding ||= Math.abs(gap) > 0.001;
       }
+      resolveColor(s);
+      state.tint.forEach((channel, i) => {
+        const gap = channel - state.color[i];
+        state.color[i] += gap * glide;
+        gliding ||= Math.abs(gap) > 0.001;
+      });
       const target = s.mouseReact && pointer.tracked ? [pointer.x, pointer.y] : [0.5, 0.5];
       const follow = 1 - Math.exp(-dt * 5);
       state.mouse[0] += (target[0] - state.mouse[0]) * follow;

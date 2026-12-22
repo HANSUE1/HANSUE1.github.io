@@ -31,10 +31,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-async def open_page(browser, url, seen_intro=True, **options):
+async def open_page(browser, url, **options):
     context = await browser.new_context(**({'viewport': {'width': 1440, 'height': 900}} | options))
-    if seen_intro:
-        await context.add_init_script("sessionStorage.setItem('introSeen', '1')")
     page = await context.new_page()
     page.crashes = []
     page.on('pageerror', lambda error: page.crashes.append(str(error)))
@@ -48,9 +46,10 @@ async def jump(page, section):
 
 
 async def first_visit(browser, url):
-    page = await open_page(browser, url, seen_intro=False)
-    await page.wait_for_timeout(4500)
-    check('splash leaves by itself', await page.locator('#splash').count() == 0)
+    page = await open_page(browser, url)
+    await page.wait_for_selector('.name-portal[data-gp-motion="on"]')
+    greeting = await page.text_content('.portal-hello')
+    check('opening greets by name', 'Hans Santos' in greeting, greeting)
     await page.click('.skip-link')
     await page.wait_for_timeout(900)
     top = await page.evaluate("document.querySelector('#home').getBoundingClientRect().top")

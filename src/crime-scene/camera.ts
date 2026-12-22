@@ -1,7 +1,6 @@
 // The camera: where it wants to be, and how it gets there.
 import * as THREE from "three"
 import { STOPS } from "./furniture"
-import type { Pose } from "./messages"
 
 const damp = (from: number, to: number, speed: number, dt: number) => from + (to - from) * (1 - Math.exp(-speed * dt))
 
@@ -16,19 +15,12 @@ export function createCamera(renderer: THREE.WebGLRenderer) {
   const aim = { x: 0.5, y: 0.5 }
   let wanted: { x: number; y: number } | null = null
   let focused: number | null = null
-  let touring: Pose | null = null
   let height = 1
 
   const lens = () => {
-    if (touring) {
-      // A narrower window keeps the width of the picture and shows more ceiling and floor.
-      view.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.344 * Math.max(1, 1.6 / view.aspect)))
-      view.updateProjectionMatrix()
-      return
-    }
     // A tall screen sees a narrow slice of the room, so step back and look a little lower to keep all five pieces in it.
     const tall = THREE.MathUtils.clamp((1.35 - view.aspect) / 0.9, 0, 1)
-    // On a short, wide one the dock would cover the evidence on the floor, so look down until that clears it.
+    // On a short, wide one the evidence on the floor would fall out of view, so look down until that clears it.
     const short = tall ? 0 : THREE.MathUtils.clamp((640 - height) / 250, 0, 1)
     view.fov = 40 + tall * 20 + short * 7
     home.eye.set(0.05, 1.72 + tall * 0.4, 3.3 + tall * 1.4)
@@ -38,14 +30,6 @@ export function createCamera(renderer: THREE.WebGLRenderer) {
   }
 
   const setGoal = () => {
-    if (touring) {
-      goalEye.set(...touring.eye)
-      goalLook.set(...touring.look)
-      goalEye.x += (aim.x - 0.5) * 0.09
-      goalEye.y -= (aim.y - 0.5) * 0.05
-      renderer.toneMappingExposure = touring.light ?? 1.9
-      return
-    }
     const stop = focused === null ? null : STOPS[focused]
     goalEye.copy(home.eye)
     goalLook.copy(home.look)
@@ -72,9 +56,7 @@ export function createCamera(renderer: THREE.WebGLRenderer) {
 
   /** Where the flashlight points on the screen: at the pointer, or wandering when there is none. */
   const steer = (time: number, dt: number) => {
-    let { x, y } = wanted ?? (touring
-      ? { x: 0.56 + 0.12 * Math.sin(time * 0.42), y: 0.42 + 0.06 * Math.sin(time * 0.67 + 1) }
-      : { x: 0.5 + 0.3 * Math.sin(time * 0.42), y: 0.58 + 0.17 * Math.sin(time * 0.67 + 1) })
+    let { x, y } = wanted ?? { x: 0.5 + 0.3 * Math.sin(time * 0.42), y: 0.58 + 0.17 * Math.sin(time * 0.67 + 1) }
     if (focused !== null) {
       // Up close the light stays on the evidence and only leans towards the pointer.
       const [restX, restY] = view.aspect > 1 ? [0.62, 0.55] : [0.5, 0.4]
@@ -87,7 +69,6 @@ export function createCamera(renderer: THREE.WebGLRenderer) {
 
   return {
     view, eye, towards, snap,
-    get touring() { return touring !== null },
     /** How far away the thing it looks at is. */
     get distance() { return eye.distanceTo(look) },
     resize(width: number, newHeight: number) {
@@ -98,7 +79,7 @@ export function createCamera(renderer: THREE.WebGLRenderer) {
     update(time: number, dt: number) {
       steer(time, dt)
       setGoal()
-      const pace = touring ? 6 : focused === null ? 2.6 : 3.2
+      const pace = focused === null ? 2.6 : 3.2
       for (const axis of ["x", "y", "z"] as const) {
         eye[axis] = damp(eye[axis], goalEye[axis], pace, dt)
         look[axis] = damp(look[axis], goalLook[axis], pace, dt)
@@ -110,12 +91,5 @@ export function createCamera(renderer: THREE.WebGLRenderer) {
     },
     aim(at: { x: number; y: number } | null) { wanted = at },
     focus(index: number | null) { focused = index },
-    tour(pose: Pose | null) {
-      const changed = !touring !== !pose
-      touring = pose
-      if (!changed) return
-      lens()
-      snap()
-    },
   }
 }

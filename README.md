@@ -2,16 +2,16 @@
 
 **Live: [hansue1.github.io](https://hansue1.github.io/)**
 
-[![Hero of the portfolio: Build it. Trace it.](images/og.jpg)](https://hansue1.github.io/)
+[![A small Manila town with a jeepney, the setting of the portfolio](images/og.jpg)](https://hansue1.github.io/)
 
 The portfolio of Hans Curt Austin C. Santos, a Computer Science student at National University specializing in Digital Forensics. It is a static page with a few interactive pieces where they earn their place.
 
 ## Highlights
 
-- **One room.** The whole page happens in the 3D crime scene. It is drawn live behind the page, and scrolling walks the camera from the desk to the shelves, the workbench and the window. The pointer is a flashlight.
-- **A title you fly into.** "Software developer" is cut out of the dark, with the room behind the letters. Scrolling takes the camera through a letter into four short chapters, and a skip button goes straight to the portfolio.
-- **A 3D crime scene.** The Investigate chapter is a dark room at night, with five pieces of digital evidence. The pointer is the flashlight, and each piece you pick up recovers part of the sentence.
-- **A city built from git history.** In the Build chapter, public repositories are buildings: height is lines of code, floors are languages, and a timeline rewinds the commits.
+- **A jeepney ride.** The page is a small Manila town. Scrolling drives a jeepney from my desk past every project, my university and the hackathon, to the post office where you can write to me. Click the jeepney to honk.
+- **3D looks, flat costs.** The town is a 3D model that was turned into pictures in advance, so riding through it only slides pictures. It stays smooth on a low-end laptop.
+- **A city built from git history.** Public repositories are buildings: height is lines of code, floors are languages, and a timeline rewinds the commits.
+- **A 3D crime scene.** One stop is a digital forensics lab you can enter: a dark room with five pieces of evidence, lit by your pointer. It loads only when you go inside.
 - **Live GitHub activity.** The contributions graph tops up GitHub's calendar with recent commits, so today's work shows up today.
 - **Works for everyone.** Keyboard navigation, visible focus, screen-reader text and reduced-motion support. The main content also works without JavaScript.
 
@@ -21,8 +21,8 @@ The portfolio of Hans Curt Austin C. Santos, a Computer Science student at Natio
 | --- | --- |
 | Page | HTML, CSS and JavaScript, with no framework |
 | Interactive islands | React 19 and TypeScript, bundled by Vite |
-| Motion | GSAP with ScrollTrigger |
-| Graphics | three.js |
+| The town | Modelled in three.js, drawn into tiles by `tools/render-town.py` |
+| The crime scene | three.js in a worker |
 | 3D models and textures | [Poly Haven](https://polyhaven.com) (CC0), made smaller for the web. The devices, markers and tape are built in code. |
 | Hosting | GitHub Pages |
 
@@ -52,34 +52,35 @@ Commit `js/react/` and `index.html` with your changes. GitHub Pages serves them 
 
 ```
 index.html              content, meta tags and the icon sprite
-css/main.css            design tokens, sections, then breakpoints
-css/components/         styles for the larger components
-js/main.js              navigation, deep links, article dialog, contact form
-js/motion.js            what moves as the page scrolls
+css/main.css            design tokens, the town, stops, then breakpoints
+css/components/         styles of the city and the crime scene
+js/ride.js              the ride: scrolling moves the town
+js/town-map.js          where the town's pictures belong (generated)
+js/main.js              navigation, article dialog, contact form
+js/motion.js            panels' parts rise into place
 js/github-graph.js      contributions graph and live repository count
 js/react/               built output of src/ (do not edit)
-src/islands/            the title, and the walk through the room behind the page
-src/components/         title, chapters and city
-src/components/ui/      third-party components, adapted
-src/components/chapters/ one file for each chapter inside the title
+src/islands/            starts the city and the crime scene
+src/components/         the city (city-scene.ts draws it) and the crime scene's page side
 src/crime-scene/        the 3D room. room.ts is the page's side, worker.ts the room's own thread
 models/crime-scene/     3D models, textures and its baked light (light-baked.webp, from light.webp)
-src/data/               numbers behind the city (generated), and the camera positions of the room
-images/room/            stills of the room, made by tools/room-stills.py
-tools/                  smoke test, version hashes, room stills and light, city data, resume PDFs
+src/data/               numbers behind the city (generated)
+images/town/            the town: 1x and 2x tiles, the jeepney, and overviews (generated)
+tools/town/             the 3D town itself
+tools/                  smoke test, version hashes, town pictures, city data, resume PDFs
 ```
 
 ## Change the content
 
 | To change | Edit |
 | --- | --- |
-| Text, projects, experience, field notes | `index.html` (a field note's full text is its `data-copy`) |
+| Text, projects, experience, notes | `index.html` (a note's full text is its `data-copy`) |
 | Contact email | `CONTACT_EMAIL` in `js/main.js`, and the links in `index.html` |
 | The Archive's folders | The `folder` blocks in `index.html` |
-| Where the camera stands | `src/data/room-shots.json`, then `npm run build` and `python tools/room-stills.py` |
-| Menu | The links in `index.html` |
+| The town | `tools/town/`. Look at a stop with `python tools/render-town.py look.jpg tools`, then run it without arguments and `npm run stamp`. It takes about 3 minutes and needs a graphics card. |
+| Menu | The links in `.route` in `index.html` |
 | A project's screenshot | `images/project-*.webp` |
-| The chapters inside the title | `src/components/chapters/`. The words are in `shared.ts`; its `EVIDENCE` list pairs each device with its words, in the order of `STOPS` in `src/crime-scene/furniture.ts`. |
+| The words hidden in the crime scene | `EVIDENCE` in `src/components/investigate.tsx`, in the order of `STOPS` in `src/crime-scene/furniture.ts` |
 | Resume and CV | `tools/resume/*.html`, then `python tools/resume/build.py` |
 | The city's numbers | `python tools/build-history.py`, then `npm run build` |
 
@@ -87,12 +88,12 @@ The resume and CV are public once pushed, so leave out private details such as a
 
 ## Technical notes
 
-- **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px the words stand beside the room, and the hero is taller than the window so the camera has a way to go.
-- **Look.** The room's own dark, with paper-coloured type in one font, Bricolage Grotesque. Crime-tape yellow is only for focus and selection. The Investigate chapter keeps its own fonts, set in `css/components/about-chapters.css`. Colours and font are the tokens at the top of `css/main.css`.
-- **The room behind the page.** Sections marked `data-shot` in `index.html` are see-through and show it. There is one room on one canvas, and `src/crime-scene/room.ts` moves it between the Investigate chapter and the page. Phones, reduced motion, data saver and machines that cannot keep up get stills from `images/room/`.
-- **The room has its own thread.** Everything in `src/crime-scene/` except `room.ts` runs in a worker, so loading or drawing the room can never hold up scrolling. `messages.ts` lists what the two sides say to each other. There is no `document` or `window` in the worker. Browsers without `OffscreenCanvas`, such as older Safari, run the same file on the page itself.
-- **Loading the room.** With a mouse and a wide window it starts once the page has loaded; elsewhere when the Investigate chapter is reached; not at all with reduced motion or data saver. It is handed to the graphics card in small pieces (`warmUp` in `scene.ts`), because the page is drawn by the same card. If frames still come late, `pace.ts` lowers the room's resolution, and as a last resort the page goes back to the stills.
-- **Keep scrolling cheap.** Don't change a CSS variable on a large element in every frame: everything inside it gets restyled. Set it on the few elements that use it, or use `transform` and `opacity`.
+- **Layout.** Up to 820px the jeepney drives above the panels, from 821px beside them. `js/ride.js` uses the same width.
+- **Look.** White panels on the town, in one font, Archivo. Jeepney red marks what you can press and where you are. Colours and font are the tokens at the top of `css/main.css`. The crime scene keeps its own look, in `css/components/investigate.css`.
+- **Stops.** Each `data-stop` in `index.html` names a place in the town. The jeepney waits there while its panel is in view, and drives in the space between two panels.
+- **Smoothness.** Where the browser has `ScrollTimeline`, the ride is tied to the scrollbar and the browser moves it by itself, even while the page's own code is busy. Elsewhere `js/ride.js` moves it in every frame. Only pictures near the window are loaded. Small machines and data saver get the lighter set.
+- **Keep scrolling cheap.** Move things with `transform` and `opacity` only. Heavy work belongs in an idle moment, as in `src/islands/build-city.tsx`.
+- **The crime scene has its own thread.** Everything in `src/crime-scene/` except `room.ts` runs in a worker. `messages.ts` lists what the two sides say to each other. There is no `document` or `window` in the worker. Browsers without `OffscreenCanvas` run the same file on the page itself. If frames come late, `pace.ts` lowers its resolution. With data saver, or where it cannot run, a still takes its place.
 - **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash. The room's worker shares no code with the islands, so it is a second entry in `vite.config.ts`, started from the address in the `data-room` link in `index.html`.
 - **Contact form.** There is no backend. It opens the visitor's email app with the message filled in.
 

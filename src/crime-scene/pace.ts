@@ -2,11 +2,10 @@
 const SAMPLE = 40 // frames that are averaged
 const SETTLE = 12 // frames that pay for the last change, and don't count
 const LATE = 23 // ms: clearly under 60 frames a second
-const HOPELESS = 55
 const STEPS = [1, 0.78, 0.6]
 
-/** Calls `resolution` with a share of the full pixel ratio, and `slow` once if even the lowest is not enough. */
-export function createPace(resolution: (share: number) => void, slow: () => void) {
+/** Calls `resolution` with a share of the full pixel ratio. */
+export function createPace(resolution: (share: number) => void) {
   let step = 0, frames = 0, sum = 0, before = Infinity, done = false
   const restart = () => { frames = sum = 0 }
   return {
@@ -27,7 +26,6 @@ export function createPace(resolution: (share: number) => void, slow: () => void
         return resolution(STEPS[step])
       }
       done = true
-      if (average > HOPELESS) return slow()
       // Fewer pixels made no difference, so pixels are not what it is short of (a screen capped at 30, say): give the last step back.
       if (!helped) resolution(STEPS[step - 1])
     },

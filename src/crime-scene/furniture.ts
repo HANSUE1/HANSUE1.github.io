@@ -14,7 +14,7 @@ const SHELVES = [0.117, 0.562, 1.0076, 1.453, 1.8743]
 /** The back wall, on the z axis. */
 export const WALL = -1.53
 
-/** Where each piece of evidence is, in the order of EVIDENCE in src/components/chapters/investigate.tsx, and where the camera goes to read it. */
+/** Where each piece of evidence is, in the order of EVIDENCE in src/components/investigate.tsx, and where the camera goes to read it. */
 export const STOPS: { at: Vec; marker: Vec; turn: number; eye: Vec }[] = [
   { at: [-0.36, 0.98, -0.9], marker: [-0.65, DESK_TOP, -0.62], turn: 0.25, eye: [-0.27, 1.2, 0.06] }, // laptop
   { at: [0.36, 0.8, -0.7], marker: [0.17, DESK_TOP, -0.56], turn: -0.1, eye: [0.4, 1.28, -0.22] }, // hard drive

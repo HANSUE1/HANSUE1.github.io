@@ -1,6 +1,5 @@
-// The 3D room: a place at night where somebody's devices are being seized. You hold the flashlight. The Investigate
-// chapter looks for evidence in it (src/components/chapters/investigate.tsx), and the page below walks the camera through
-// it (src/islands/room.ts). It runs in a worker (worker.ts), so there is no document or window here.
+// The 3D room: a place at night where somebody's devices are being seized. You hold the flashlight and look for evidence
+// (src/components/investigate.tsx). It runs in a worker (worker.ts), so there is no document or window here.
 import * as THREE from "three"
 import { loadAssets } from "./assets"
 import { createCamera } from "./camera"
@@ -38,7 +37,7 @@ export async function createCrimeScene({ canvas, files, small, pixelRatio, ...si
     renderer.setSize(width, height, false)
     camera.resize(width, height)
   }
-  const pace = createPace((next) => { share = next; resized = true }, () => reply(["slow"]))
+  const pace = createPace((next) => { share = next; resized = true })
 
   /** The buttons on the page ride on the evidence: each frames its marker and its object together, never under 48px. */
   const probe = new THREE.Vector3()
@@ -57,7 +56,7 @@ export async function createCrimeScene({ canvas, files, small, pixelRatio, ...si
   const update = (dt: number) => {
     time += dt
     camera.update(time, dt)
-    lights.pointFlashlight(camera.eye, camera.towards, camera.distance, camera.touring, traces)
+    lights.pointFlashlight(camera.eye, camera.towards, camera.distance, traces)
     lights.driftDust(time, dt)
     lights.swingPatrol(time, blinds.glass)
     for (const fan of tower.fans) fan.rotation.z -= dt * 5
@@ -77,7 +76,7 @@ export async function createCrimeScene({ canvas, files, small, pixelRatio, ...si
     applySize()
     update(dt)
     renderer.render(scene, camera.view)
-    if (!camera.touring) reply(["spots", spotBoxes()])
+    reply(["spots", spotBoxes()])
     raf = requestAnimationFrame(frame)
   }
 
@@ -152,7 +151,6 @@ export async function createCrimeScene({ canvas, files, small, pixelRatio, ...si
       resized = true
     },
     focus: camera.focus,
-    tour: camera.tour,
     aim: camera.aim,
     found(index, on) { visited[index] = on },
   }

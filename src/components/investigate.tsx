@@ -1,37 +1,42 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react"
-import { loadRoom, onTrouble, type Room } from "@/crime-scene/room"
-import { EVIDENCE, type PanelProps } from "./shared"
+import { loadRoom, onLost, type Room } from "@/crime-scene/room"
+
+/** The sentence, in five pieces: each one is recovered from a device in the 3D scene (STOPS in src/crime-scene/furniture.ts). */
+const EVIDENCE = [
+  { device: "Laptop", words: "Digital forensics," },
+  { device: "Hard drive", words: "and Python tools" },
+  { device: "Phone", words: "that pull data" },
+  { device: "USB stick", words: "out of the web" },
+  { device: "Router", words: "responsibly." },
+]
 
 const noHover = () => window.matchMedia("(hover: none)").matches
 
-/** Loads the 3D room once the visitor is near it. The word "off" means it cannot run here, and the chapter does without. */
-function useCrimeScene(near: boolean) {
+/** Loads the 3D room. The word "off" means it cannot run here, and the panel does without. */
+function useCrimeScene() {
   const host = useRef<HTMLDivElement>(null)
   const spots = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<Room | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "off">("loading")
-  const [wanted, setWanted] = useState(false)
-  if (near && !wanted) setWanted(true)
 
   useEffect(() => {
-    if (!wanted) return
     let left = false
     const off = () => { if (!left) { setScene(null); setState("off") } }
-    onTrouble("lost", off)
+    onLost(off)
     loadRoom().then((room) => {
       if (left) return
       setScene(room)
       setState("ready")
     }, off)
     return () => { left = true }
-  }, [wanted])
+  }, [])
 
   return { host, spots, scene, state }
 }
 
 /** The 3D crime scene (src/crime-scene): every piece of evidence you pick up gives back a piece of the sentence. */
-export default function InvestigatePanel({ running, near }: PanelProps) {
-  const { host, spots, scene, state } = useCrimeScene(near)
+export default function InvestigatePanel({ running }: { running: boolean }) {
+  const { host, spots, scene, state } = useCrimeScene()
   const [found, setFound] = useState<number[]>([])
   const [open, setOpen] = useState<number | null>(null)
   const back = useRef<HTMLButtonElement>(null)
@@ -40,12 +45,9 @@ export default function InvestigatePanel({ running, near }: PanelProps) {
   useEffect(() => {
     if (!running) setOpen(null)
     if (!scene || !running) return
-    // The page further down uses the same room, so take it back and set it up for this chapter.
-    scene.tour(null)
     scene.spots(Array.from(spots.current!.children) as HTMLElement[])
-    const place = host.current
-    scene.hold(place!)
-    return () => scene.release(place)
+    scene.hold(host.current!)
+    return () => scene.release()
   }, [scene, running, host, spots])
   useEffect(() => scene?.focus(open), [scene, open])
   useEffect(() => EVIDENCE.forEach((_, i) => scene?.found(i, found.includes(i))), [scene, found])
@@ -94,7 +96,11 @@ export default function InvestigatePanel({ running, near }: PanelProps) {
     <div
       className="crime" data-state={state} data-open={open !== null || undefined}
       onPointerMove={aim} onPointerDown={aim} onPointerLeave={() => scene?.aim(null)}
-      onKeyDown={(event) => event.key === "Escape" && leave()}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || open === null) return
+        event.preventDefault() // steps back to the room first; the next Escape closes the dialog
+        leave()
+      }}
     >
       <div className="crime-room" ref={host} aria-hidden="true" onClick={leave} />
       <div className="crime-spots" ref={spots} inert={state !== "ready" || open !== null}>
@@ -105,16 +111,16 @@ export default function InvestigatePanel({ running, near }: PanelProps) {
         ))}
       </div>
       <div className="crime-copy">
-        <h3 className="about-verb">Investigate</h3>
-        <p className="about-sentence">
+        <h2 className="crime-title">Investigate</h2>
+        <p className="crime-sentence">
           {EVIDENCE.map(({ words }, i) => (
             <span key={i}>
               <span className="crime-words" data-number={i + 1} data-recovered={found.includes(i) || undefined}>{words}</span>{" "}
             </span>
           ))}
         </p>
-        <p className="about-note" role="status">
-          {open !== null ? EVIDENCE[open].device : done || state === "off" ? "" : `Pick up the numbered evidence to recover the text. ${found.length} of ${EVIDENCE.length}`}
+        <p className="crime-note" role="status">
+          {open !== null ? EVIDENCE[open].device : done || state === "off" ? "" : state === "loading" ? "Opening the room…" : `Pick up the numbered evidence to recover the text. ${found.length} of ${EVIDENCE.length}`}
         </p>
         <button className="crime-back" type="button" ref={back} hidden={open === null} onClick={leave}>Back to the room</button>
       </div>

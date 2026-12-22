@@ -1,0 +1,68 @@
+/* The 3D crime scene (src/crime-scene/), full screen in its own dialog: the words over its dark wall, and a button on every
+   piece of evidence. It keeps its own look: barrier tape, felt pen and its own faces. */
+.scene-dialog { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: #080605 url(../../images/investigate.webp) 50% 50% / cover; overflow: clip; }
+.scene-dialog .dialog-close { z-index: 2; background: #ffcf0d; color: #15120a; }
+.scene-dialog :focus-visible { outline-color: #ffcf0d; }
+.crime {
+  --gutter: clamp(20px, 6vw, 92px); --dock-space: 40px;
+  --ink: #15120a; --paper: #f4eddb; --tape: #ffcf0d;
+  --font-display: 'Dela Gothic One', 'Arial Black', sans-serif; --font-copy: 'Familjen Grotesk', sans-serif; --font-hand: 'Gochi Hand', cursive;
+  --text-sm: 15px; --text-md: 17px;
+  --torn: polygon(0 0, 100% 0, calc(100% - 5px) 17%, 100% 34%, calc(100% - 6px) 52%, 100% 69%, calc(100% - 4px) 85%, 100% 100%, 0 100%, 5px 84%, 0 67%, 6px 50%, 0 33%, 4px 16%);
+  position: absolute; inset: 0; overflow: clip; color: var(--paper); font-family: var(--font-copy); transition: background .9s ease;
+}
+.crime-title { margin: 0; font-family: var(--font-display); font-stretch: normal; font-weight: 400; letter-spacing: -.015em; line-height: .96; }
+.crime-sentence { margin: 0; font-weight: 600; letter-spacing: -.01em; }
+.crime-note { margin: clamp(10px, 2vh, 20px) 0 0; }
+.crime-room { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
+.crime-room canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.crime[data-state="ready"] .crime-room { opacity: 1; }
+.crime[data-open] .crime-room { cursor: zoom-out; }
+/* Night behind the words, whatever the flashlight is doing. */
+.crime::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(8,6,5,.86) 8%, rgba(8,6,5,.5) 30%, transparent 48%); pointer-events: none; }
+/* The room as a camera would see it: corners fall off. */
+.crime::before { content: ''; position: absolute; z-index: 1; inset: 0; background: radial-gradient(120% 95% at 55% 48%, transparent 55%, rgba(0,0,0,.55)); pointer-events: none; }
+.crime[data-state="ready"] { background: #080605; }
+.crime[data-state="off"] { background: rgba(8,6,5,.86); }
+.crime[data-state="off"]::before { display: none; }
+.crime-copy { position: absolute; z-index: 1; top: clamp(76px, 12vh, 120px); left: var(--gutter); width: min(31vw, 460px); pointer-events: none; }
+.crime-copy .crime-title { font-size: clamp(30px, min(5.1vw, 9.5vh), 74px); }
+.crime-copy .crime-sentence { margin-top: clamp(14px, 2.6vh, 26px); font-size: clamp(19px, min(2.05vw, 3.5vh), 30px); line-height: 1.5; text-wrap: wrap; }
+/* Each piece of the sentence is under tape that carries its evidence number, until that evidence is examined. */
+.crime-words { position: relative; display: inline-block; }
+.crime-words::after {
+  content: attr(data-number); position: absolute; inset: .1em -.08em .06em; display: grid; place-items: center; overflow: hidden; background: var(--tape); color: var(--ink);
+  font-family: var(--font-display); font-size: .74em; line-height: 1; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.7, 0, .2, 1);
+}
+.crime-words[data-recovered]::after { clip-path: inset(0 0 0 100%); }
+.crime-copy .crime-note { min-height: 1.4em; max-width: 30ch; color: var(--tape); font-family: var(--font-hand); font-size: clamp(21px, 1.7vw, 25px); line-height: 1.15; }
+.crime-back { font-family: var(--font-copy); position: relative; isolation: isolate; min-height: 46px; margin-top: 14px; padding: 0 20px; border: 0; background: none; color: var(--ink); font-size: var(--text-md); font-weight: 700; cursor: pointer; pointer-events: auto; }
+.crime-back::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--tape); clip-path: var(--torn); }
+.crime-back:hover::before { background: #ffe267; }
+.crime-back[hidden] { display: none; }
+.crime-spots { transition: opacity .3s ease; }
+.crime-spots[inert] { opacity: 0; }
+/* The scene moves these over the evidence. The device's name shows on hover and focus. */
+.crime-spot { position: absolute; top: 0; left: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.crime-spot::before { content: ''; position: absolute; inset: 0; border: 3px solid var(--tape); border-radius: 48% 52% 57% 43% / 54% 46% 56% 44%; opacity: 0; transform: scale(1.25) rotate(-8deg); transition: opacity .2s ease, transform .4s cubic-bezier(.16, 1, .3, 1); }
+.crime-spot:is(:hover, :focus-visible)::before { opacity: 1; transform: rotate(-3deg); }
+.crime-spot:focus-visible { outline: none; }
+.crime-spot span { position: absolute; bottom: calc(100% + 4px); left: 50%; color: var(--tape); font-family: var(--font-hand); font-size: 27px; line-height: 1; white-space: nowrap; text-shadow: 0 1px 10px #080605, 0 0 3px #080605; opacity: 0; transform: translate(-50%, 6px); transition: opacity .2s ease, transform .3s ease; }
+.crime-spot:is(:hover, :focus-visible) span { opacity: 1; transform: translate(-50%, 0); }
+/* Without the room the words simply take the middle of the surface. */
+.crime[data-state="off"]::after { display: none; }
+.crime[data-state="off"] .crime-copy { inset: 0; display: grid; width: auto; align-content: center; justify-items: center; padding: var(--dock-space) var(--gutter); text-align: center; }
+.crime[data-state="off"] .crime-sentence { max-width: 26em; }
+/* A tall screen: the room above, the words on the floor below it. */
+@media (max-aspect-ratio: 1/1) {
+  .crime::after { background: linear-gradient(0deg, rgba(8,6,5,.94) 26%, rgba(8,6,5,.6) 42%, transparent 54%); }
+  .crime-copy { inset: auto var(--gutter) calc(var(--dock-space) + 4px); width: auto; }
+  .crime-copy .crime-title { font-size: clamp(31px, 9.6vw, 66px); }
+  .crime-copy .crime-sentence { margin-top: 10px; font-size: clamp(18px, 5vw, 30px); }
+  .crime-copy .crime-note { max-width: none; margin-top: 10px; }
+}
+/* Short screens, wide: smaller words, and the room keeps the right. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .crime-copy { top: 16px; }
+  .crime-copy .crime-note { display: block; font-size: 19px; }
+}

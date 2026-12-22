@@ -1,23 +1,21 @@
-// The page's side of the 3D room. There is one room, on one canvas, drawn by a worker (worker.ts). The Investigate chapter
-// and the page below it take turns: whoever needs the room holds it, which moves the canvas into their element.
+// The page's side of the 3D room. It is drawn on one canvas by a worker (worker.ts), and only while somebody is inside.
 import type { Box, Command, Controls, Reply, Start } from "./messages"
 
 export type Room = Omit<Controls, "run" | "resize"> & {
   /** Moves the room into `host` and starts drawing. */
   hold: (host: HTMLElement) => void
-  /** Stops drawing, unless somebody else has taken the room in the meantime. */
-  release: (host: HTMLElement | null) => void
+  /** Stops drawing. */
+  release: () => void
   /** The buttons that ride on the evidence, in the order of STOPS in furniture.ts. */
   spots: (elements: HTMLElement[]) => void
 }
-type Trouble = "lost" | "slow"
 
-const listeners: Record<Trouble, Set<() => void>> = { lost: new Set(), slow: new Set() }
+const listeners = new Set<() => void>()
 let loading: Promise<Room> | null = null
 
-/** Tells you when the graphics card has dropped the room, or when it turns out to be too much for this machine. */
-export function onTrouble(kind: Trouble, tell: () => void) {
-  listeners[kind].add(tell)
+/** Tells you when the graphics card has dropped the room. */
+export function onLost(tell: () => void) {
+  listeners.add(tell)
 }
 
 /** Loads the room, once. Rejects where it cannot run. */
@@ -64,7 +62,7 @@ async function start(): Promise<Room> {
 
   let buttons: HTMLElement[] = []
   const answer: Answer = ([name, boxes]) => {
-    if (name === "lost" || name === "slow") listeners[name].forEach((tell) => tell())
+    if (name === "lost") listeners.forEach((tell) => tell())
     if (name !== "spots") return
     boxes!.forEach(([x, y, width, height], i) => {
       if (buttons[i]) buttons[i].style.cssText = `width:${width}px;height:${height}px;transform:translate(${x}px,${y}px)`
@@ -78,21 +76,14 @@ async function start(): Promise<Room> {
 
   new ResizeObserver(() => { if (canvas.clientWidth && canvas.clientHeight) send("resize", canvas.clientWidth, canvas.clientHeight) }).observe(canvas)
 
-  let holder: HTMLElement | null = null
   return {
     hold(host) {
-      holder = host
-      if (canvas.parentElement !== host) host.append(canvas)
+      host.append(canvas)
       send("run", true)
     },
-    release(host) {
-      if (holder !== host) return
-      holder = null
-      send("run", false)
-    },
+    release: () => send("run", false),
     spots(elements) { buttons = elements },
     focus: (index) => send("focus", index),
-    tour: (pose) => send("tour", pose),
     aim: (at) => send("aim", at),
     found: (index, on) => send("found", index, on),
   }

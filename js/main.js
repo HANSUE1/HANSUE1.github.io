@@ -5,26 +5,10 @@
 (() => {
   const CONTACT_EMAIL = 'hans.rjj12@gmail.com';
 
-  // Stages: opening title (#name-portal, the GlyphPortal) → portfolio. While the title still covers most of the
-  // screen, html.title-stage hides the portfolio's chrome (the nav).
-  const initTitleStage = () => {
-    const title = document.querySelector('#name-portal');
-    if (!title) return;
-    const root = document.documentElement;
-    const update = (onStage) => root.classList.toggle('title-stage', onStage);
-    update(title.getBoundingClientRect().bottom > window.innerHeight * 0.5); // the observer answers a moment later, and the nav would flash
-    new IntersectionObserver((entries) => update(entries.at(-1).isIntersecting), { rootMargin: '-50% 0px 0px 0px' }).observe(title);
-    // Skipping jumps: a smooth scroll would rush through every chapter of the title on the way down.
-    document.querySelector('.skip-link').addEventListener('click', () => {
-      root.style.scrollBehavior = 'auto';
-      setTimeout(() => root.style.removeProperty('scroll-behavior'), 100);
-    });
-  };
-
-  // Nav: mark the link for the section crossing the upper-middle band of the viewport.
+  // Nav: mark the stop that is crossing the middle of the window.
   const initNavHighlight = () => {
-    const nav = document.querySelector('.main-nav');
-    const links = [...nav.querySelectorAll('.nav-link')];
+    const nav = document.querySelector('.route');
+    const links = [...nav.querySelectorAll('a')];
     const observer = new IntersectionObserver((entries) => {
       const section = entries.findLast((entry) => entry.isIntersecting)?.target;
       const current = section && links.find((link) => link.hash === '#' + section.id);
@@ -33,21 +17,8 @@
       current.setAttribute('aria-current', 'location');
       // On phones the links scroll sideways, so keep the current one in the middle.
       nav.scrollTo({ left: current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2 });
-    }, { rootMargin: '-25% 0px -65% 0px' });
+    }, { rootMargin: '-50% 0px -50% 0px' });
     document.querySelectorAll('main section[id]').forEach((section) => observer.observe(section));
-  };
-
-  // A link like /#contact arrives while the title above is still growing to its full height, which leaves the browser's
-  // own jump in the wrong place. Follow the target until the page settles, or until the visitor takes over.
-  const initDeepLink = () => {
-    const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-    const arrival = performance.getEntriesByType('navigation')[0]?.type;
-    if (!target || arrival === 'reload' || arrival === 'back_forward') return;
-    const follow = new ResizeObserver(() => target.scrollIntoView({ behavior: 'instant' }));
-    const stop = () => follow.disconnect();
-    follow.observe(document.querySelector('main'));
-    setTimeout(stop, 4000);
-    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((type) => window.addEventListener(type, stop, { once: true, passive: true }));
   };
 
   // Article dialog: title and meta come from the card itself; only the full copy lives in data-copy.
@@ -112,8 +83,8 @@
     });
   };
 
-  initDeepLink();
-  initTitleStage();
+  // A link into the page from elsewhere jumps there while the page is still growing. Only later links take the ride.
+  window.addEventListener('load', () => { document.documentElement.style.scrollBehavior = 'smooth'; });
   initNavHighlight();
   initArticleDialog();
   initContactForm();

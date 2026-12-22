@@ -63,7 +63,7 @@ export function lightRoom(scene: THREE.Scene, small: boolean) {
     },
 
     /** The flashlight sits by your right shoulder and points along `towards`, which is a unit vector. */
-    pointFlashlight(eye: THREE.Vector3, towards: THREE.Vector3, distance: number, touring: boolean, traces: ReturnType<typeof latentTrace>[]) {
+    pointFlashlight(eye: THREE.Vector3, towards: THREE.Vector3, distance: number, traces: ReturnType<typeof latentTrace>[]) {
       beam.position.copy(eye).addScaledVector(towards, -0.15)
       beam.position.y -= 0.12
       beam.position.x += 0.14
@@ -71,7 +71,7 @@ export function lightRoom(scene: THREE.Scene, small: boolean) {
       beam.target.updateMatrixWorld()
       const near = THREE.MathUtils.clamp(distance / 3.4, 0.12, 1)
       beam.intensity = 78 * near ** 1.75
-      beam.angle = (touring ? 0.4 : 0.28) + (1 - near) * 0.22
+      beam.angle = 0.28 + (1 - near) * 0.22
       ray.copy(beam.target.position).sub(beam.position).normalize()
       for (const trace of traces) {
         const off = probe.copy(trace.position).sub(beam.position).normalize().angleTo(ray)

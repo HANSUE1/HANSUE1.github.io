@@ -59,6 +59,7 @@ export default function ArchiveDesk({ className }: { className?: string }) {
     <div ref={ref} className={cn("tw:flex tw:flex-wrap tw:items-end tw:gap-x-8 tw:gap-y-6", className)}>
       <GlassFolder
         label="Projects"
+        tone="dark"
         art="ember"
         seed={7}
         action="more"
@@ -68,6 +69,7 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       />
       <GlassFolder
         label="Labs"
+        tone="dark"
         art="glacier"
         seed={11}
         action="more"
@@ -79,6 +81,7 @@ export default function ArchiveDesk({ className }: { className?: string }) {
       />
       <GlassFolder
         label="Resume & CV"
+        tone="dark"
         art="aurora"
         seed={3}
         action="more"

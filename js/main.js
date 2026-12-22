@@ -134,7 +134,7 @@
   // Tools: glass icons play their own entrance when scrolled into view, so GSAP leaves them alone.
   const initToolIcons = () => {
     const root = document.querySelector('#tool-icons');
-    if (root && window.GlassIcons) GlassIcons(root, { size: 64, gap: 34, columns: 8, labels: 'always', theme: 'light' });
+    if (root && window.GlassIcons) GlassIcons(root, { size: 64, gap: 34, columns: 8, labels: 'always', theme: 'dark' });
   };
 
   initDeepLink();

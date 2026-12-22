@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
 import BuildCity from "@/components/build-city"
+import type { CrimeScene } from "@/crime-scene/scene"
 
 // What you find inside the letter once the dev title's camera lands: four chapters, each with its verb built into the
-// pointer. About is a magnifying lens, Investigate recovers redacted words, Build spins a city made of the real repos, Collaborate
+// pointer. About is a magnifying lens, Investigate is a 3D crime scene with a flashlight (src/crime-scene), Build spins a city made of the real repos, Collaborate
 // brings a second cursor. The dock at the bottom centre switches chapters with a fade; scrolling walks through them too,
 // so nobody misses the copy. With reduced motion or without WebGL the plain copy below shows instead.
 // Styling: css/components/about-chapters.css. The surface's look per chapter: LOOKS in name-portal.tsx.
@@ -20,14 +21,28 @@ export const PORTAL_LENGTH = 1.3
 const CHAPTER_STEP = 0.5
 
 const STATEMENT = "Computer Science at National University, specializing in Digital Forensics."
-const INVESTIGATE = "Digital forensics, and Python tools that pull data out of the web responsibly."
+/** The Investigate sentence, in five pieces: each one is recovered from a device in the 3D scene (STOPS in src/crime-scene/scene.ts). */
+const EVIDENCE = [
+  { device: "Laptop", words: "Digital forensics," },
+  { device: "Hard drive", words: "and Python tools" },
+  { device: "Phone", words: "that pull data" },
+  { device: "USB stick", words: "out of the web" },
+  { device: "Router", words: "responsibly." },
+]
+const INVESTIGATE = EVIDENCE.map(({ words }) => words).join(" ")
 const BUILD = "Full-stack web apps in React on Supabase, like e-Barangay."
 
 const noHover = () => window.matchMedia("(hover: none)").matches
 /** One screen of the pinned title, the unit every chapter's scroll position is measured in. */
 const screenOf = (section: HTMLElement) => section.querySelector<HTMLElement>("[data-gp-pin]")!.clientHeight
 
-type PanelProps = { running: boolean }
+type PanelProps = {
+  running: boolean
+  /** The chapters are on screen, so what they need next can load. */
+  near: boolean
+  /** The panel hides the title's surface completely while true. */
+  onCover: (covered: boolean) => void
+}
 
 function hasWebGL() {
   try {
@@ -103,67 +118,121 @@ function AboutPanel({ running }: PanelProps) {
   )
 }
 
-function InvestigatePanel({ running }: PanelProps) {
-  const sentence = useRef<HTMLParagraphElement>(null)
-  const words = INVESTIGATE.split(" ")
-  const [recovered, setRecovered] = useState(0)
+/** Loads the 3D room once the visitor is near it. The word "off" means it cannot run here, and the chapter does without. */
+function useCrimeScene(near: boolean) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const spots = useRef<HTMLDivElement>(null)
+  const [scene, setScene] = useState<CrimeScene | null>(null)
+  const [state, setState] = useState<"loading" | "ready" | "off">("loading")
+  const [wanted, setWanted] = useState(false)
+  if (near && !wanted) setWanted(true)
 
   useEffect(() => {
-    const host = sentence.current
-    if (!running || !host) return
-    const spans = Array.from(host.querySelectorAll<HTMLElement>(".about-word"))
-    for (const span of spans) delete span.dataset.recovered
-    setRecovered(0)
-    let count = 0
+    if (!wanted) return
+    const file = document.querySelector<HTMLLinkElement>("link[data-crime-scene]")?.href
+    const { saveData } = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection ?? {}
+    if (!file || saveData) return setState("off")
+    let left = false
+    let room: CrimeScene | null = null
+    const off = () => { if (!left) { setScene(null); setState("off") } }
+    // A whole separate file, not one of Vite's lazy chunks: those would load this bundle a second time.
+    import(/* @vite-ignore */ file)
+      .then((module: typeof import("@/crime-scene/scene")) => module.createCrimeScene(canvas.current!, Array.from(spots.current!.children) as HTMLElement[], off))
+      .then((made) => {
+        if (left) return made.dispose()
+        room = made
+        setScene(made)
+        setState("ready")
+      })
+      .catch((error) => { console.warn("The 3D crime scene could not start.", error); off() })
+    return () => { left = true; room?.dispose() }
+  }, [wanted])
+
+  return { canvas, spots, scene, state }
+}
+
+function InvestigatePanel({ running, near, onCover }: PanelProps) {
+  const { canvas, spots, scene, state } = useCrimeScene(near)
+  const [found, setFound] = useState<number[]>([])
+  const [open, setOpen] = useState<number | null>(null)
+  const back = useRef<HTMLButtonElement>(null)
+  const done = found.length === EVIDENCE.length
+
+  useEffect(() => {
+    scene?.run(running)
+    if (!running) setOpen(null)
+  }, [scene, running])
+  useEffect(() => scene?.focus(open), [scene, open])
+  useEffect(() => EVIDENCE.forEach((_, i) => scene?.found(i, found.includes(i))), [scene, found])
+  useEffect(() => onCover(running && state === "ready"), [onCover, running, state])
+
+  // Nothing stays hidden: left alone, or without the room, the bars lift by themselves one after another.
+  useEffect(() => {
+    if (!running || done || state === "loading") return
     let timer = 0
-    const recover = (span: HTMLElement) => {
-      if (span.dataset.recovered) return
-      span.dataset.recovered = "true"
-      count += 1
-      setRecovered(count)
-    }
-    // Nothing stays hidden: without a mouse, or left alone, the bars lift by themselves one after another.
-    const sweep = () => {
-      const next = spans.find((span) => !span.dataset.recovered)
-      if (!next) return
-      recover(next)
-      timer = window.setTimeout(sweep, 120)
-    }
+    const sweep = () => setFound((now) => {
+      const next = EVIDENCE.findIndex((_, i) => !now.includes(i))
+      return next < 0 ? now : [...now, next]
+    })
     const wait = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(sweep, noHover() ? 900 : 5000)
-    }
-    const move = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") wait()
-      for (const span of spans) {
-        const rect = span.getBoundingClientRect()
-        const near = event.clientX > rect.left - 24 && event.clientX < rect.right + 24 && event.clientY > rect.top - 20 && event.clientY < rect.bottom + 20
-        if (near) recover(span)
-      }
+      timer = window.setTimeout(function step() {
+        sweep()
+        timer = window.setTimeout(step, 450)
+      }, state === "off" ? 900 : open !== null || found.length ? 20000 : noHover() ? 7000 : 10000)
     }
     wait()
-    window.addEventListener("pointermove", move, { passive: true })
+    window.addEventListener("pointermove", wait, { passive: true })
     return () => {
       window.clearTimeout(timer)
-      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointermove", wait)
     }
-  }, [running])
+    // `found` is left out on purpose: each lifted bar would restart the wait.
+  }, [running, done, state, open])
 
-  const done = recovered === words.length
+  const examine = (index: number) => {
+    setOpen(index)
+    setFound((now) => (now.includes(index) ? now : [...now, index]))
+    requestAnimationFrame(() => back.current?.focus({ preventScroll: true }))
+  }
+  const leave = () => {
+    if (open === null) return
+    const from = spots.current?.children[open] as HTMLElement | undefined
+    setOpen(null)
+    requestAnimationFrame(() => from?.focus({ preventScroll: true }))
+  }
+  const aim = (event: ReactPointerEvent) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    scene?.aim({ x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height })
+  }
+
   return (
-    <div className="about-stage about-stage--investigate">
-      <h3 className="about-verb">Investigate</h3>
-      <div className="about-case">
-        <p className="about-sentence" ref={sentence}>
-          {words.map((word, i) => (
+    <div
+      className="crime" data-state={state} data-open={open !== null || undefined}
+      onPointerMove={aim} onPointerDown={aim} onPointerLeave={() => scene?.aim(null)}
+      onKeyDown={(event) => event.key === "Escape" && leave()}
+    >
+      <canvas className="crime-room" ref={canvas} aria-hidden="true" onClick={leave} />
+      <div className="crime-spots" ref={spots} inert={state !== "ready" || open !== null}>
+        {EVIDENCE.map(({ device }, i) => (
+          <button className="crime-spot" type="button" key={device} aria-label={`Examine evidence ${i + 1}: ${device}`} onClick={() => examine(i)}>
+            <span aria-hidden="true">{device}</span>
+          </button>
+        ))}
+      </div>
+      <div className="crime-copy">
+        <h3 className="about-verb">Investigate</h3>
+        <p className="about-sentence">
+          {EVIDENCE.map(({ words }, i) => (
             <span key={i}>
-              <span className="about-word">{word}</span>{" "}
+              <span className="crime-words" data-number={i + 1} data-recovered={found.includes(i) || undefined}>{words}</span>{" "}
             </span>
           ))}
         </p>
-        <p className="about-note" aria-hidden="true">
-          {done ? `All ${words.length} words recovered` : `Move across the bars to recover the text. ${recovered} of ${words.length}`}
+        <p className="about-note" role="status">
+          {open !== null ? EVIDENCE[open].device : done || state === "off" ? "" : `Pick up the numbered evidence to recover the text. ${found.length} of ${EVIDENCE.length}`}
         </p>
+        <button className="crime-back" type="button" ref={back} hidden={open === null} onClick={leave}>Back to the room</button>
       </div>
     </div>
   )
@@ -291,7 +360,9 @@ function Dock({ chapter, onSelect }: { chapter: number; onSelect: (next: number,
   )
 }
 
-export default function AboutChapters({ chapter, onChapter }: { chapter: number; onChapter: (next: number) => void }) {
+type ChaptersProps = { chapter: number; onChapter: (next: number) => void; onCover: (covered: boolean) => void }
+
+export default function AboutChapters({ chapter, onChapter, onCover }: ChaptersProps) {
   const root = useRef<HTMLDivElement>(null)
   const current = useRef(chapter)
   current.current = chapter
@@ -372,7 +443,7 @@ export default function AboutChapters({ chapter, onChapter }: { chapter: number;
             className={`about-panel about-panel--${id}`} key={id} id={`about-panel-${id}`} role="tabpanel"
             aria-labelledby={`about-tab-${id}`} data-active={active} inert={!active}
           >
-            <Panel running={active && onScreen} />
+            <Panel running={active && onScreen} near={onScreen} onCover={onCover} />
           </section>
         )
       })}

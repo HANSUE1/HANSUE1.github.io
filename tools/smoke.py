@@ -1,4 +1,4 @@
-"""Smoke test: opens the site in Chromium and checks what must never break. Takes about 15 seconds.
+"""Smoke test: opens the site in Chromium and checks what must never break. Takes about 25 seconds.
 
 Run it from the project root before you push:  python tools/smoke.py
 Needs playwright, like tools/resume/build.py. Exits with an error if any check fails.
@@ -81,6 +81,27 @@ async def behaviour(browser, url):
     check('behaviour: no script errors', not page.crashes, page.crashes)
 
 
+async def crime_scene(browser, url):
+    page = await open_page(browser, url)
+    await page.wait_for_selector('.name-portal[data-gp-motion="on"]')
+    await page.evaluate("window.scrollTo({ top: document.querySelector('[data-gp-pin]').clientHeight * 1.32, behavior: 'instant' })")
+    await page.wait_for_timeout(1000)
+    await page.evaluate("document.getElementById('about-tab-investigate').click()")
+    ready = await page.wait_for_selector('.crime[data-state="ready"]', timeout=20000)
+    check('crime scene starts', ready is not None)
+    # The USB stick lies lowest, closest to the dock. Until something is picked up, the words also uncover themselves after 10 seconds.
+    await page.wait_for_timeout(1200)
+    spot = await page.locator('.crime-spot').nth(3).bounding_box()
+    await page.mouse.click(spot['x'] + spot['width'] / 2, spot['y'] + spot['height'] / 2)
+    await page.wait_for_timeout(400)
+    check('picking up evidence recovers its words', await page.locator('.crime [data-recovered]').count() == 1)
+    check('the way back has the focus', await page.evaluate("document.activeElement.className") == 'crime-back')
+    await page.keyboard.press('Escape')
+    await page.wait_for_timeout(1500)
+    check('Escape returns to the evidence', 'evidence 4' in (await page.evaluate("document.activeElement.getAttribute('aria-label') ?? ''")))
+    check('crime scene: no script errors', not page.crashes, page.crashes)
+
+
 async def layout(browser, url, width, height):
     page = await open_page(browser, url, viewport={'width': width, 'height': height})
     await page.wait_for_timeout(1500)
@@ -100,6 +121,7 @@ async def main():
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(args=['--enable-gpu', '--ignore-gpu-blocklist'])  # WebGL on the CPU is too slow to time
         await asyncio.gather(first_visit(browser, url), behaviour(browser, url))
+        await crime_scene(browser, url)  # alone, because it is the heaviest on the graphics card
         await asyncio.gather(*(layout(browser, url, *size) for size in [(320, 640), (821, 700), (1200, 800)]))
         await browser.close()
     raise SystemExit(f'{len(failures)} failed' if failures else 0)

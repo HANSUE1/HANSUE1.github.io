@@ -9,6 +9,7 @@ The portfolio of Hans Curt Austin C. Santos, a Computer Science student at Natio
 ## Highlights
 
 - **A title you fly into.** "Software developer" is cut out of a live WebGL surface. Scrolling takes the camera through a letter into four short chapters, and a skip button goes straight to the portfolio.
+- **A 3D crime scene.** The Investigate chapter is a dark room with five pieces of digital evidence. The pointer is the flashlight, and each piece you pick up recovers part of the sentence.
 - **A city built from git history.** In the Build chapter, public repositories are buildings: height is lines of code, floors are languages, and a timeline rewinds the commits.
 - **Live GitHub activity.** The contributions graph tops up GitHub's calendar with recent commits, so today's work shows up today.
 - **Works for everyone.** Keyboard navigation, visible focus, screen-reader text and reduced-motion support. The main content also works without JavaScript.
@@ -20,7 +21,8 @@ The portfolio of Hans Curt Austin C. Santos, a Computer Science student at Natio
 | Page | HTML, CSS and JavaScript, with no framework |
 | Interactive islands | React 19, TypeScript, Tailwind CSS 4, bundled by Vite |
 | Motion | GSAP with ScrollTrigger |
-| Graphics | WebGL shaders adapted from [React Bits](https://reactbits.dev) |
+| Graphics | three.js for the crime scene, and WebGL shaders adapted from [React Bits](https://reactbits.dev) |
+| 3D models and textures | [Poly Haven](https://polyhaven.com) (CC0), made smaller for the web. The devices, markers and tape are built in code. |
 | Hosting | GitHub Pages |
 
 ## Run it
@@ -52,13 +54,15 @@ index.html              content, meta tags and the icon sprite
 css/main.css            design tokens, sections, then breakpoints
 css/components/         styles for the larger components
 js/main.js              navigation, deep links, article dialog, contact form
-js/motion.js            hero entrance, section rules, profile card
+js/motion.js            hero entrance, tape, UV lamp, profile card
 js/github-graph.js      contributions graph and live repository count
 js/components/          WebGL components in plain JavaScript
 js/react/               built output of src/ (do not edit)
 src/islands/            where each React component mounts on the page
 src/components/         title, chapters, city, archive and side menu
 src/components/ui/      third-party components, adapted
+src/crime-scene/        the 3D room, its own bundle
+models/crime-scene/     3D models and textures
 src/data/               numbers behind the city, generated
 tools/                  smoke test, version hashes, city data, resume PDFs
 ```
@@ -71,7 +75,7 @@ tools/                  smoke test, version hashes, city data, resume PDFs
 | Contact email | `CONTACT_EMAIL` in `js/main.js`, and the links in `index.html` |
 | Labs and documents in the Archive | `src/components/archive-desk.tsx`. The Projects folder fills itself from the project cards. |
 | Menus | The links in `index.html`, and `ITEMS` in `src/components/site-menu.tsx` for wide screens |
-| The chapters inside the title | `src/components/about-chapters.tsx` |
+| The chapters inside the title | `src/components/about-chapters.tsx`. Its `EVIDENCE` list pairs each device with its words, in the order of `STOPS` in `src/crime-scene/scene.ts`. |
 | Resume and CV | `tools/resume/*.html`, then `python tools/resume/build.py` |
 | The city's numbers | `python tools/build-history.py`, then `npm run build` |
 
@@ -80,8 +84,9 @@ The resume and CV are public once pushed, so leave out private details such as a
 ## Technical notes
 
 - **Layout.** Up to 560px is the phone layout and up to 820px the tablet one. From 821px each section's title sits in a narrow column beside its content. From 1200px a side menu replaces the top bar.
-- **Look.** The page is laid out like a forensic report: ink on cool grey paper, ruled lines, square corners and one red. The colours and fonts are the tokens at the top of `css/main.css`. The title's surface has its own colours in `src/components/name-portal.tsx`, the side menu in `src/components/site-menu.tsx`.
-- **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash.
+- **Look.** The page is an investigation at night: a dark blue wall, yellow barrier tape, ultraviolet light, and work pinned or taped up. The colours and fonts are the tokens at the top of `css/main.css`. The title's surface has its own colours in `src/components/name-portal.tsx`, the side menu in `src/components/site-menu.tsx`.
+- **No lazy imports in `src/`.** A dynamic `import()` would load the React bundle a second time under a different address, and the two copies would clash. The crime scene is the one exception: it shares no code with the islands, so it is a second entry in `vite.config.ts`, loaded from the address in the `data-crime-scene` link in `index.html`.
+- **Crime scene loading.** The browser fetches its code when idle. The models load only when a visitor gets close, and not at all with reduced motion, data saver or no WebGL. The words then show without the room.
 - **Contact form.** There is no backend. It opens the visitor's email app with the message filled in.
 
 ## Contact
